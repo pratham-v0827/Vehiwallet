@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fuel Tracker | Edit Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <div class="brand-mark">FT</div>
+          Fuel Tracker
+        </div>
+        <div class="actions">
+          <a class="muted-link" href="web_page.html">Back to dashboard</a>
+          <button class="ghost" id="logout" type="button">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Edit profile</h1>
+          <p>Update your personal and vehicle details. These are used for your records and admin visibility.</p>
+        </div>
+        <div class="hero-card">
+          <h2>Account</h2>
+          <p class="note" id="account-email">Loading…</p>
+          <span class="pill" id="account-status">Active</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <form id="profile-form">
+          <div class="row">
+            <div class="field">
+              <label for="first_name">First name</label>
+              <input id="first_name" name="first_name" required />
+            </div>
+            <div class="field">
+              <label for="last_name">Last name</label>
+              <input id="last_name" name="last_name" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" disabled />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="gender">Gender</label>
+              <select id="gender" name="gender" required>
+                <option value="">Select</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="vehicle_type">Vehicle type</label>
+              <select id="vehicle_type" name="vehicle_type" required>
+                <option value="">Select</option>
+                <option value="Car">Car</option>
+                <option value="Bike">Bike</option>
+                <option value="Truck">Truck</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="vehicle_model">Model</label>
+              <input id="vehicle_model" name="vehicle_model" required />
+            </div>
+            <div class="field">
+              <label for="fuel_type">Fuel type</label>
+              <select id="fuel_type" name="fuel_type" required>
+                <option value="">Select</option>
+                <option value="Petrol">Petrol</option>
+                <option value="Diesel">Diesel</option>
+                <option value="CNG">CNG</option>
+                <option value="EV">EV</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="registration_number">Registration number</label>
+            <input id="registration_number" name="registration_number" required />
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Save profile</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="profile.js"></script>
+</body>
+</html>

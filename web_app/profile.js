@@ -1,0 +1,93 @@
+﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAcURt5oESeWiwGSeC7wURpiXU5EzoVrsU",
+  authDomain: "fueltrackerapp-39888.firebaseapp.com",
+  projectId: "fueltrackerapp-39888",
+  storageBucket: "fueltrackerapp-39888.firebasestorage.app",
+  messagingSenderId: "117648756158",
+  appId: "1:117648756158:web:cfbbaafa805448b7843def"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let currentProfile = null;
+
+const statusPill = document.getElementById("account-status");
+const emailLabel = document.getElementById("account-email");
+const form = document.getElementById("profile-form");
+
+const loadProfile = async () => {
+  const profileRef = doc(db, "users", currentUser.uid);
+  const snap = await getDoc(profileRef);
+  if (snap.exists()) {
+    currentProfile = snap.data();
+    if (currentProfile.status === "restricted") {
+      await signOut(auth);
+      window.location.href = "user_auth.html?restricted=1";
+      return;
+    }
+    form.first_name.value = currentProfile.first_name || "";
+    form.last_name.value = currentProfile.last_name || "";
+    form.email.value = currentProfile.email || currentUser.email || "";
+    form.gender.value = currentProfile.gender || "";
+    form.vehicle_type.value = currentProfile.vehicle_type || "";
+    form.vehicle_model.value = currentProfile.vehicle_model || "";
+    form.fuel_type.value = currentProfile.fuel_type || "";
+    form.registration_number.value = currentProfile.registration_number || "";
+    statusPill.textContent = currentProfile.status || "active";
+  } else {
+    form.email.value = currentUser.email || "";
+    await setDoc(profileRef, {
+      email: currentUser.email,
+      status: "active",
+      createdAt: serverTimestamp()
+    });
+    statusPill.textContent = "active";
+  }
+  emailLabel.textContent = currentUser.email || "";
+};
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser) return;
+  const data = Object.fromEntries(new FormData(form).entries());
+  await setDoc(doc(db, "users", currentUser.uid), {
+    ...currentProfile,
+    ...data,
+    email: currentUser.email,
+    updatedAt: serverTimestamp(),
+    status: currentProfile?.status || "active"
+  }, { merge: true });
+  alert("Profile updated.");
+});
+
+const logoutBtn = document.getElementById("logout");
+logoutBtn.addEventListener("click", async () => {
+  await signOut(auth);
+  window.location.href = "user_auth.html";
+});
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.href = "user_auth.html";
+    return;
+  }
+  currentUser = user;
+  await loadProfile();
+});
