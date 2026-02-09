@@ -5,7 +5,8 @@ import {
   signInWithEmailAndPassword,
   setPersistence,
   browserLocalPersistence,
-  browserSessionPersistence
+  browserSessionPersistence,
+  sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import {
   getFirestore,
@@ -33,8 +34,11 @@ const db = getFirestore();
 const tabs = document.getElementById("auth-tabs");
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
+const resetForm = document.getElementById("reset-form");
 const alertBox = document.getElementById("auth-alert");
 const remember = document.getElementById("remember");
+const forgotLink = document.getElementById("forgot-link");
+const resetBack = document.getElementById("reset-back");
 
 const setAlert = (show, msg, isError = true) => {
   alertBox.textContent = msg;
@@ -49,6 +53,16 @@ const switchTab = (tab) => {
   buttons.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
   loginForm.style.display = tab === "login" ? "block" : "none";
   registerForm.style.display = tab === "register" ? "block" : "none";
+  resetForm.style.display = "none";
+  tabs.style.display = "inline-flex";
+  setAlert(false, "");
+};
+
+const showReset = () => {
+  loginForm.style.display = "none";
+  registerForm.style.display = "none";
+  resetForm.style.display = "block";
+  tabs.style.display = "none";
   setAlert(false, "");
 };
 
@@ -57,6 +71,9 @@ tabs.addEventListener("click", (e) => {
     switchTab(e.target.dataset.tab);
   }
 });
+
+forgotLink.addEventListener("click", () => showReset());
+resetBack.addEventListener("click", () => switchTab("login"));
 
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -75,6 +92,17 @@ loginForm.addEventListener("submit", async (e) => {
       return;
     }
     window.location.href = "web_page.html";
+  } catch (err) {
+    setAlert(true, err.message);
+  }
+});
+
+resetForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(resetForm).entries());
+  try {
+    await sendPasswordResetEmail(auth, data.email);
+    setAlert(true, "Reset link sent to your email. Check your inbox.", false);
   } catch (err) {
     setAlert(true, err.message);
   }
