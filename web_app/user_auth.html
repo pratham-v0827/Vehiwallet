@@ -44,15 +44,28 @@
             <label for="login-password">Password</label>
             <input id="login-password" name="password" type="password" placeholder="••••••••" required />
           </div>
-          <div class="actions">
-            <label class="inline" style="font-size: 0.9rem;">
+          <div class="actions" style="justify-content: space-between; align-items: center;">
+            <label class="inline" style="font-size: 0.9rem; white-space: nowrap;">
               <input id="remember" type="checkbox" />
               Remember me
             </label>
+            <button class="muted-link" type="button" id="forgot-link">Forgot password?</button>
           </div>
           <div class="actions">
             <button class="primary" type="submit">Sign in</button>
           </div>
+        </form>
+
+        <form id="reset-form" style="display: none;" autocomplete="on">
+          <div class="field">
+            <label for="reset-email">Registered email</label>
+            <input id="reset-email" name="email" type="email" placeholder="you@example.com" required />
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Send reset link</button>
+            <button class="ghost" type="button" id="reset-back">Back to login</button>
+          </div>
+          <p class="note">We’ll email you a secure reset link (OTP-enabled). Follow it to set a new password.</p>
         </form>
 
         <form id="register-form" style="display: none;" autocomplete="on">
