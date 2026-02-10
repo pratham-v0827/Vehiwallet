@@ -1,0 +1,26 @@
+{
+  "name": "fueltrackerapp",
+  "version": "1.0.0",
+  "description": "Professional UI/UX fuel tracking web app with Firebase Auth + Firestore, plus a Python `system_app/` (untouched). This README documents structure, Firebase setup, data schema, and deployment so you can resume after a long break.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pratham-0827/FuelTrackerApp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Pratham-0827/FuelTrackerApp/issues"
+  },
+  "homepage": "https://github.com/Pratham-0827/FuelTrackerApp#readme",
+  "devDependencies": {
+    "@capacitor/android": "^8.0.2",
+    "@capacitor/cli": "^8.0.2",
+    "@capacitor/core": "^8.0.2"
+  }
+}
