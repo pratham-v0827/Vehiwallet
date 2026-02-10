@@ -8,10 +8,12 @@ Professional UI/UX fuel tracking web app with Firebase Auth + Firestore, plus a 
 
 ```
 FuelTrackerApp/
+  android/                   # Capacitor Android project
   system_app/                # Python app (do not touch here)
   web_app/                   # Web UI (host this)
     admin.html
     admin.js
+    index.html               # entry page (same as user_auth)
     login.html               # no separate admin login, redirects to user_auth
     profile.html
     profile.js
@@ -19,6 +21,9 @@ FuelTrackerApp/
     user_auth.html
     user_auth.js
     web_page.html
+  capacitor.config.json      # Capacitor config (web dir set to web_app)
+  package.json
+  package-lock.json
   .gitignore
   README.md
 ```
@@ -228,6 +233,41 @@ Check that `users/{uid}.status` is set to `restricted`.
 3. Create admin user and paste UID
 4. Create Firestore and set rules
 5. Deploy `web_app/`
+
+---
+
+## Android App (Capacitor)
+
+The Android app wraps the `web_app/` folder using Capacitor. The entry page is `web_app/index.html`.
+
+### Prerequisites (Windows)
+- Node.js LTS (npm)
+- JDK 17
+- Android Studio + Android SDK
+
+### Build Debug APK
+From repo root:
+```
+npx cap copy android
+cd android
+.\gradlew assembleDebug
+```
+
+APK output:
+```
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Update After Web Changes
+```
+npx cap copy android
+cd android
+.\gradlew assembleDebug
+```
+
+### Notes
+- `android/local.properties` is local and ignored (stores SDK path).
+- Debug APKs are not committed.
 
 ---
 
