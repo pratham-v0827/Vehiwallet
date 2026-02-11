@@ -43,6 +43,7 @@ const authTitle = document.getElementById("auth-title");
 const authSubtitle = document.getElementById("auth-subtitle");
 const launchScreen = document.getElementById("launch-screen");
 const REMEMBER_KEY = "vehiwallet_remember";
+const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
 
 const setAlert = (show, msg, isError = true) => {
   alertBox.textContent = msg;
@@ -161,10 +162,13 @@ if (params.get("restricted") === "1") {
 }
 
 remember.checked = localStorage.getItem(REMEMBER_KEY) !== "0";
-if (launchScreen) {
+if (isNativeApp && launchScreen) {
+  launchScreen.classList.add("native");
   setTimeout(() => {
     launchScreen.classList.add("hidden");
   }, 2000);
+} else if (launchScreen) {
+  launchScreen.remove();
 }
 
 switchTab("login");
