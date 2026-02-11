@@ -8,8 +8,8 @@
       "style": "DARK"
     },
     "SplashScreen": {
-      "launchAutoHide": true,
-      "launchShowDuration": 2500,
+      "launchAutoHide": false,
+      "launchShowDuration": 4000,
       "showSpinner": true,
       "androidSpinnerStyle": "large",
       "backgroundColor": "#f7f2ec"

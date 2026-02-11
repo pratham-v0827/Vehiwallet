@@ -191,7 +191,8 @@ onAuthStateChanged(auth, async (user) => {
     }
     window.location.href = "web_page.html";
   } catch {
-    // keep user on auth page if profile check fails
+    // If profile lookup fails temporarily (network/app resume), keep signed-in flow.
+    window.location.href = "web_page.html";
   }
 });
 
