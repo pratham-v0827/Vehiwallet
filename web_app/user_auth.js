@@ -1,9 +1,12 @@
 ﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
 import {
-  getAuth,
+  initializeAuth,
+  onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signOut,
   setPersistence,
+  indexedDBLocalPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
   sendPasswordResetEmail
@@ -27,8 +30,10 @@ const firebaseConfig = {
 
 const ADMIN_UID = "3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1";
 
-initializeApp(firebaseConfig);
-const auth = getAuth();
+const app = initializeApp(firebaseConfig);
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 const db = getFirestore();
 
 const tabs = document.getElementById("auth-tabs");
@@ -103,7 +108,7 @@ loginForm.addEventListener("submit", async (e) => {
     }
     const snap = await getDoc(doc(db, "users", cred.user.uid));
     if (snap.exists() && snap.data().status === "restricted") {
-      await auth.signOut();
+      await signOut(auth);
       setAlert(true, "Admin has restricted your access. Please contact site admin.");
       return;
     }
@@ -170,5 +175,24 @@ if (isNativeApp && launchScreen) {
 } else if (launchScreen) {
   launchScreen.remove();
 }
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) return;
+  try {
+    if (user.uid === ADMIN_UID) {
+      window.location.href = "admin.html";
+      return;
+    }
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (snap.exists() && snap.data().status === "restricted") {
+      await signOut(auth);
+      setAlert(true, "Admin has restricted your access. Please contact site admin.");
+      return;
+    }
+    window.location.href = "web_page.html";
+  } catch {
+    // keep user on auth page if profile check fails
+  }
+});
 
 switchTab("login");

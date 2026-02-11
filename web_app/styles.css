@@ -539,9 +539,22 @@ button {
   color: var(--muted);
 }
 
+.launch-loader {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(14, 110, 106, 0.25);
+  border-top-color: #0e6e6a;
+  animation: launch-spin 800ms linear infinite;
+}
+
 .launch-screen.hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+@keyframes launch-spin {
+  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 980px) {

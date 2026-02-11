@@ -9,8 +9,9 @@
     },
     "SplashScreen": {
       "launchAutoHide": true,
-      "launchShowDuration": 2000,
-      "showSpinner": false,
+      "launchShowDuration": 2500,
+      "showSpinner": true,
+      "androidSpinnerStyle": "large",
       "backgroundColor": "#f7f2ec"
     }
   }
