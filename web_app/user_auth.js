@@ -39,6 +39,10 @@ const alertBox = document.getElementById("auth-alert");
 const remember = document.getElementById("remember");
 const forgotLink = document.getElementById("forgot-link");
 const resetBack = document.getElementById("reset-back");
+const authTitle = document.getElementById("auth-title");
+const authSubtitle = document.getElementById("auth-subtitle");
+const launchScreen = document.getElementById("launch-screen");
+const REMEMBER_KEY = "vehiwallet_remember";
 
 const setAlert = (show, msg, isError = true) => {
   alertBox.textContent = msg;
@@ -55,6 +59,13 @@ const switchTab = (tab) => {
   registerForm.style.display = tab === "register" ? "block" : "none";
   resetForm.style.display = "none";
   tabs.style.display = "inline-flex";
+  if (tab === "login") {
+    authTitle.textContent = "Welcome back";
+    authSubtitle.textContent = "Sign in to access your personal dashboard and fuel history.";
+  } else {
+    authTitle.textContent = "Join Vehiwallet";
+    authSubtitle.textContent = "Create your account and start tracking every vehicle expense smarter.";
+  }
   setAlert(false, "");
 };
 
@@ -63,6 +74,8 @@ const showReset = () => {
   registerForm.style.display = "none";
   resetForm.style.display = "block";
   tabs.style.display = "none";
+  authTitle.textContent = "Reset password";
+  authSubtitle.textContent = "Enter your email and we will send a secure reset link.";
   setAlert(false, "");
 };
 
@@ -79,7 +92,9 @@ loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(loginForm).entries());
   try {
-    await setPersistence(auth, remember.checked ? browserLocalPersistence : browserSessionPersistence);
+    const useLocal = remember.checked;
+    localStorage.setItem(REMEMBER_KEY, useLocal ? "1" : "0");
+    await setPersistence(auth, useLocal ? browserLocalPersistence : browserSessionPersistence);
     const cred = await signInWithEmailAndPassword(auth, data.email, data.password);
     if (cred.user.uid === ADMIN_UID) {
       window.location.href = "admin.html";
@@ -104,6 +119,10 @@ resetForm.addEventListener("submit", async (e) => {
     await sendPasswordResetEmail(auth, data.email);
     setAlert(true, "Reset link sent to your email. Check your inbox.", false);
   } catch (err) {
+    if (err?.code === "auth/user-not-found" || err?.code === "auth/invalid-credential") {
+      setAlert(true, "Account not found. Please register first.");
+      return;
+    }
     setAlert(true, err.message);
   }
 });
@@ -139,6 +158,13 @@ registerForm.addEventListener("submit", async (e) => {
 const params = new URLSearchParams(window.location.search);
 if (params.get("restricted") === "1") {
   setAlert(true, "Admin has restricted your access. Please contact site admin.");
+}
+
+remember.checked = localStorage.getItem(REMEMBER_KEY) !== "0";
+if (launchScreen) {
+  setTimeout(() => {
+    launchScreen.classList.add("hidden");
+  }, 2000);
 }
 
 switchTab("login");

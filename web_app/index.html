@@ -24,8 +24,8 @@
       <section class="panel login-card">
         <div class="actions" style="justify-content: space-between; align-items: center;">
           <div>
-            <h2>Welcome back</h2>
-            <p class="note">Sign in to access your personal dashboard and fuel history.</p>
+            <h2 id="auth-title">Welcome back</h2>
+            <p class="note" id="auth-subtitle">Sign in to access your personal dashboard and fuel history.</p>
           </div>
           <div class="tabs" id="auth-tabs">
             <button class="tab-btn active" data-tab="login" type="button">Login</button>
@@ -140,6 +140,10 @@
         </form>
       </section>
     </main>
+  </div>
+  <div id="launch-screen" class="launch-screen" aria-hidden="true">
+    <img src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet logo" />
+    <p>Loading...</p>
   </div>
 
   <script type="module" src="user_auth.js"></script>
