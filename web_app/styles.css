@@ -395,10 +395,11 @@ button {
   display: grid;
   place-items: center;
   min-height: calc(100vh - 80px);
+  width: 100%;
 }
 
 .login-card {
-  width: min(520px, 94vw);
+  width: min(520px, 100%);
 }
 
 .alert {
@@ -508,7 +509,9 @@ button {
 }
 
 @media (max-width: 760px) {
+  main { padding: 20px 12px 40px; }
   .row { grid-template-columns: 1fr; }
   .nav-links, .nav-cta { display: none; }
   .menu-btn { display: inline-flex; }
+  .login-card { width: 100%; }
 }
