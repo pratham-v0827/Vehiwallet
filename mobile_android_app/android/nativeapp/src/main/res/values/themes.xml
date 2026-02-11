@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Vehiwallet" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/vw_background</item>
+        <item name="android:statusBarColor">@color/vw_background</item>
+        <item name="android:navigationBarColor">@color/vw_background</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+    </style>
+
+    <style name="Theme.Vehiwallet.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/vw_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/vehiwallet_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.Vehiwallet</item>
+    </style>
+</resources>

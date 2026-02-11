@@ -24,6 +24,10 @@ body {
               var(--bg);
 }
 
+.native-app-shell body {
+  padding-top: max(24px, env(safe-area-inset-top, 0px));
+}
+
 .page {
   min-height: 100vh;
   display: flex;
@@ -31,8 +35,8 @@ body {
 }
 
 header {
-  position: sticky;
-  top: 0;
+  position: relative;
+  top: auto;
   z-index: 50;
   background: rgba(247, 242, 236, 0.88);
   backdrop-filter: blur(10px);

@@ -1,0 +1,115 @@
+package com.pratha.vehiwallet.feature.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pratha.vehiwallet.domain.model.UserProfile
+import com.pratha.vehiwallet.domain.repository.AuthRepository
+import com.pratha.vehiwallet.domain.repository.UserRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ProfileUiState())
+    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+
+    init {
+        loadProfile()
+    }
+
+    fun loadProfile() {
+        viewModelScope.launch {
+            updateState { it.copy(isLoading = true, message = null, isError = false, forceLogout = false) }
+            runCatching {
+                val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
+                val profile = userRepository.getUserProfile(session.uid)
+                if (profile?.status == "restricted") {
+                    authRepository.signOut()
+                    updateState {
+                        it.copy(
+                            isLoading = false,
+                            forceLogout = true,
+                            message = "Admin has restricted your access. Please contact site admin.",
+                            isError = true
+                        )
+                    }
+                    return@launch
+                }
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        firstName = profile?.firstName.orEmpty(),
+                        lastName = profile?.lastName.orEmpty(),
+                        email = session.email.orEmpty(),
+                        gender = profile?.gender.orEmpty(),
+                        vehicleType = profile?.vehicleType.orEmpty(),
+                        vehicleModel = profile?.vehicleModel.orEmpty(),
+                        fuelType = profile?.fuelType.orEmpty(),
+                        registrationNumber = profile?.registrationNumber.orEmpty(),
+                        status = profile?.status ?: "active"
+                    )
+                }
+            }.onFailure { err ->
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = err.message ?: "Failed to load profile.",
+                        isError = true
+                    )
+                }
+            }
+        }
+    }
+
+    fun onFirstNameChanged(value: String) = updateState { it.copy(firstName = value) }
+    fun onLastNameChanged(value: String) = updateState { it.copy(lastName = value) }
+    fun onGenderChanged(value: String) = updateState { it.copy(gender = value) }
+    fun onVehicleTypeChanged(value: String) = updateState { it.copy(vehicleType = value) }
+    fun onVehicleModelChanged(value: String) = updateState { it.copy(vehicleModel = value) }
+    fun onFuelTypeChanged(value: String) = updateState { it.copy(fuelType = value) }
+    fun onRegistrationNumberChanged(value: String) = updateState { it.copy(registrationNumber = value) }
+
+    fun saveProfile() {
+        val state = uiState.value
+        viewModelScope.launch {
+            runCatching {
+                val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
+                userRepository.upsertUserProfile(
+                    UserProfile(
+                        uid = session.uid,
+                        firstName = state.firstName,
+                        lastName = state.lastName,
+                        email = session.email.orEmpty(),
+                        gender = state.gender,
+                        vehicleType = state.vehicleType,
+                        vehicleModel = state.vehicleModel,
+                        fuelType = state.fuelType,
+                        registrationNumber = state.registrationNumber,
+                        status = state.status
+                    )
+                )
+            }.onSuccess {
+                updateState { it.copy(message = "Profile updated.", isError = false) }
+            }.onFailure { err ->
+                updateState {
+                    it.copy(
+                        message = err.message ?: "Failed to update profile.",
+                        isError = true
+                    )
+                }
+            }
+        }
+    }
+
+    private inline fun updateState(transform: (ProfileUiState) -> ProfileUiState) {
+        _uiState.value = transform(_uiState.value)
+    }
+}

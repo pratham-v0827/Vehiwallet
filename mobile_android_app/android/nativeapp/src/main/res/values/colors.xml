@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vw_primary">#0E6E6A</color>
+    <color name="vw_on_primary">#FFFFFF</color>
+    <color name="vw_background">#F7F2EC</color>
+    <color name="vw_on_background">#1A1A1A</color>
+</resources>

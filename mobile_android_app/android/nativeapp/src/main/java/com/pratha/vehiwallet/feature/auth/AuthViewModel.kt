@@ -1,0 +1,204 @@
+package com.pratha.vehiwallet.feature.auth
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pratha.vehiwallet.core.common.AppConstants
+import com.pratha.vehiwallet.core.preferences.SessionPreferences
+import com.pratha.vehiwallet.domain.model.UserProfile
+import com.pratha.vehiwallet.domain.repository.AuthRepository
+import com.pratha.vehiwallet.domain.repository.UserRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository,
+    private val sessionPreferences: SessionPreferences
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AuthUiState())
+    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val remember = sessionPreferences.rememberMeFlow.first()
+            updateState { it.copy(rememberMe = remember) }
+        }
+    }
+
+    fun onModeChanged(mode: AuthMode) = updateState {
+        it.copy(mode = mode, message = null, isError = false)
+    }
+
+    fun onEmailChanged(value: String) = updateState { it.copy(email = value, message = null, isError = false) }
+    fun onPasswordChanged(value: String) = updateState { it.copy(password = value, message = null, isError = false) }
+    fun onConfirmPasswordChanged(value: String) = updateState { it.copy(confirmPassword = value, message = null, isError = false) }
+    fun onFirstNameChanged(value: String) = updateState { it.copy(firstName = value, message = null, isError = false) }
+    fun onLastNameChanged(value: String) = updateState { it.copy(lastName = value, message = null, isError = false) }
+    fun onGenderChanged(value: String) = updateState { it.copy(gender = value, message = null, isError = false) }
+    fun onVehicleTypeChanged(value: String) = updateState { it.copy(vehicleType = value, message = null, isError = false) }
+    fun onVehicleModelChanged(value: String) = updateState { it.copy(vehicleModel = value, message = null, isError = false) }
+    fun onFuelTypeChanged(value: String) = updateState { it.copy(fuelType = value, message = null, isError = false) }
+    fun onRegistrationNumberChanged(value: String) = updateState { it.copy(registrationNumber = value, message = null, isError = false) }
+    fun onRememberMeChanged(value: Boolean) = updateState { it.copy(rememberMe = value) }
+
+    fun consumeSuccessRoute() = updateState { it.copy(successRoute = null) }
+
+    fun submit() {
+        val state = uiState.value
+        val email = state.email.trim()
+        if (email.isBlank()) {
+            updateState { it.copy(message = "Email is required.", isError = true) }
+            return
+        }
+
+        when (state.mode) {
+            AuthMode.LOGIN -> login(email, state.password)
+            AuthMode.REGISTER -> register()
+            AuthMode.RESET -> resetPassword(email)
+        }
+    }
+
+    private fun login(email: String, password: String) {
+        if (password.isBlank()) {
+            updateState { it.copy(message = "Password is required.", isError = true) }
+            return
+        }
+
+        viewModelScope.launch {
+            updateState { it.copy(isLoading = true, message = null, isError = false) }
+            runCatching {
+                sessionPreferences.setRememberMe(uiState.value.rememberMe)
+                val session = authRepository.signIn(email, password)
+                if (session.uid == AppConstants.ADMIN_UID) {
+                    AuthSuccessRoute.ADMIN
+                } else {
+                    val profile = userRepository.getUserProfile(session.uid)
+                    if (profile?.status == "restricted") {
+                        authRepository.signOut()
+                        error("Admin has restricted your access. Please contact site admin.")
+                    }
+                    AuthSuccessRoute.DASHBOARD
+                }
+            }.onSuccess { route ->
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = "Signed in successfully.",
+                        isError = false,
+                        successRoute = route
+                    )
+                }
+            }.onFailure { err ->
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = err.toReadableMessage(),
+                        isError = true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun register() {
+        val state = uiState.value
+        val email = state.email.trim()
+        if (state.password.isBlank()) {
+            updateState { it.copy(message = "Password is required.", isError = true) }
+            return
+        }
+        if (state.password != state.confirmPassword) {
+            updateState { it.copy(message = "Passwords do not match.", isError = true) }
+            return
+        }
+
+        viewModelScope.launch {
+            updateState { it.copy(isLoading = true, message = null, isError = false) }
+            runCatching {
+                sessionPreferences.setRememberMe(true)
+                val session = authRepository.register(email, state.password)
+                userRepository.upsertUserProfile(
+                    UserProfile(
+                        uid = session.uid,
+                        firstName = state.firstName,
+                        lastName = state.lastName,
+                        email = email,
+                        gender = state.gender,
+                        vehicleType = state.vehicleType,
+                        vehicleModel = state.vehicleModel,
+                        fuelType = state.fuelType,
+                        registrationNumber = state.registrationNumber,
+                        status = "active"
+                    )
+                )
+                AuthSuccessRoute.DASHBOARD
+            }.onSuccess { route ->
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = "Account created successfully.",
+                        isError = false,
+                        successRoute = route
+                    )
+                }
+            }.onFailure { err ->
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = err.toReadableMessage(),
+                        isError = true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun resetPassword(email: String) {
+        viewModelScope.launch {
+            updateState { it.copy(isLoading = true, message = null, isError = false) }
+            runCatching {
+                val exists = authRepository.isRegisteredEmail(email)
+                if (!exists) {
+                    error("Account not found. Please register first.")
+                }
+                authRepository.sendPasswordReset(email)
+            }.onSuccess {
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = "Reset link sent to your email. Check your inbox.",
+                        isError = false,
+                        mode = AuthMode.LOGIN
+                    )
+                }
+            }.onFailure { err ->
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        message = err.toReadableMessage(),
+                        isError = true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun Throwable.toReadableMessage(): String {
+        val messageText = message.orEmpty()
+        if (messageText.contains("badly formatted", ignoreCase = true)) return "Please enter a valid email address."
+        if (messageText.contains("password is invalid", ignoreCase = true)) return "Invalid password."
+        if (messageText.contains("no user record", ignoreCase = true)) return "Account not found. Please register first."
+        return if (messageText.isBlank()) "Request failed. Try again." else messageText
+    }
+
+    private inline fun updateState(transform: (AuthUiState) -> AuthUiState) {
+        _uiState.value = transform(_uiState.value)
+    }
+}
