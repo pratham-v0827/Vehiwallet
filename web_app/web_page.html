@@ -167,7 +167,6 @@
       getDocs,
       serverTimestamp,
       query,
-      orderBy,
       Timestamp,
       where,
       doc,
@@ -210,19 +209,29 @@
 
     async function fetchLogs() {
       if (!currentUser) return;
-      const q = query(
-        collection(db, "fuel_logs"),
-        where("uid", "==", currentUser.uid),
-        orderBy("date", "desc")
-      );
-      const querySnapshot = await getDocs(q);
+      let docs = [];
+      try {
+        // Avoid index-dependent ordering; sort client-side.
+        const q = query(collection(db, "fuel_logs"), where("uid", "==", currentUser.uid));
+        const querySnapshot = await getDocs(q);
+        docs = querySnapshot.docs;
+      } catch (err) {
+        console.error("User log query failed, falling back to client filtering.", err);
+        const allSnapshot = await getDocs(collection(db, "fuel_logs"));
+        docs = allSnapshot.docs.filter((d) => d.data()?.uid === currentUser.uid);
+      }
+
       const list = document.getElementById("log-list");
       list.innerHTML = "";
-      const entries = [];
+      const entries = docs
+        .map((d) => d.data())
+        .sort((a, b) => {
+          const aMillis = a?.date?.seconds ? a.date.seconds * 1000 : 0;
+          const bMillis = b?.date?.seconds ? b.date.seconds * 1000 : 0;
+          return bMillis - aMillis;
+        });
 
-      querySnapshot.forEach(doc => {
-        const d = doc.data();
-        entries.push(d);
+      entries.forEach((d) => {
         const div = document.createElement("div");
         div.className = "entry";
         const date = d.date?.seconds ? new Date(d.date.seconds * 1000) : null;
