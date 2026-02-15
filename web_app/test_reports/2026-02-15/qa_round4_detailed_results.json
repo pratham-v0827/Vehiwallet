@@ -1,0 +1,119 @@
+{
+  "generated_at_utc": "2026-02-15T12:35:44.703060+00:00",
+  "source_suite": "web_app/test_reports/2026-02-15/qa_suite_round3",
+  "detailed_suite": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed",
+  "total": 12,
+  "passed": 12,
+  "failed": 0,
+  "overall": "PASS",
+  "checks": [
+    {
+      "id": "01",
+      "title": "QA Check 01 - Auth/User Registry Integrity",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/01_registry_integrity.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/01_01_registry_integrity_detailed.md",
+      "expected": "All registry users exist in Firebase Auth and users/{uid} docs with expected status",
+      "got": "Registry users: 10"
+    },
+    {
+      "id": "02",
+      "title": "QA Check 02 - Master User Data Availability",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/02_master_user_data_availability.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/02_02_master_user_data_availability_detailed.md",
+      "expected": "Minimum counts fuel>=100, service>=10, other>=10",
+      "got": "User: vehiwallet.qa.master@example.com; fuel_logs=141; service_logs=20"
+    },
+    {
+      "id": "03",
+      "title": "QA Check 03 - Analytics User Data Availability",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/03_analytics_user_data_availability.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/03_03_analytics_user_data_availability_detailed.md",
+      "expected": "Minimum counts fuel>=200, service>=20, other>=30",
+      "got": "User: vehiwallet.qa.analytics.20260215105007@example.com; fuel_logs=250; service_logs=35"
+    },
+    {
+      "id": "04",
+      "title": "QA Check 04 - Mileage Formula - Full Tank",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/04_mileage_full_tank_formula.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/04_04_mileage_full_tank_formula_detailed.md",
+      "expected": "Stored mileage_value matches formula ((current ODO - previous full-tank ODO) / liters since previous full tank)",
+      "got": "User: vehiwallet.qa.fulltank.20260215103616@example.com; Rows checked: 3; Rows passed: 3"
+    },
+    {
+      "id": "05",
+      "title": "QA Check 05 - Mileage Formula - Gauge Trigger",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/05_mileage_gauge_formula.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/05_05_mileage_gauge_formula_detailed.md",
+      "expected": "Mileage is calculated only on rows where meter_level == configured trigger and follows segment formula",
+      "got": "User: vehiwallet.qa.gauge.20260215103616@example.com; Trigger: 1; Rows checked: 4"
+    },
+    {
+      "id": "06",
+      "title": "QA Check 06 - UI/UX Settings Persistence",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/06_uiux_settings_persistence.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/06_06_uiux_settings_persistence_detailed.md",
+      "expected": "Topbar and fillup display limit settings are present and valid",
+      "got": "User: vehiwallet.qa.uiux.20260215103616@example.com; ui_fixed_topbar=True; ui_fillups_display_limit=20"
+    },
+    {
+      "id": "07",
+      "title": "QA Check 07 - History Limit Dataset Integrity",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/07_history_limit_dataset_integrity.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/07_07_history_limit_dataset_integrity_detailed.md",
+      "expected": "History-limit test users retain seeded volume (>=50 and >=45 fuel logs)",
+      "got": "User50: vehiwallet.qa.history50.20260215103616@example.com fuel_logs=50; User10: vehiwallet.qa.history10.20260215103616@example.com fuel_logs=45"
+    },
+    {
+      "id": "08",
+      "title": "QA Check 08 - Admin Ops User Presence",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/08_admin_ops_user_presence.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/08_08_admin_ops_user_presence_detailed.md",
+      "expected": "Minimum counts fuel>=0, service>=0, other>=0",
+      "got": "User: vehiwallet.qa.adminops@example.com; fuel_logs=60; service_logs=20"
+    },
+    {
+      "id": "09",
+      "title": "QA Check 09 - Restricted User Policy State",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/09_restricted_user_policy_state.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/09_09_restricted_user_policy_state_detailed.md",
+      "expected": "Restricted QA user should keep users/{uid}.status = restricted",
+      "got": "User: vehiwallet.qa.restricted@example.com; status=restricted"
+    },
+    {
+      "id": "10",
+      "title": "QA Check 10 - Performance Stress User Volume",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/10_perf_stress_user_volume.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/10_10_perf_stress_user_volume_detailed.md",
+      "expected": "Minimum counts fuel>=300, service>=30, other>=60",
+      "got": "User: vehiwallet.qa.perfstress@example.com; fuel_logs=1200; service_logs=260"
+    },
+    {
+      "id": "11",
+      "title": "QA Check 11 - Auth Login Credentials Validation",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/qa_suite_round3/11_auth_login_credentials_check.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/11_11_auth_login_credentials_check_detailed.md",
+      "expected": "All QA users from registry should authenticate successfully with stored credentials",
+      "got": "Total users tested: `10`; Successful logins: `10`; Failed logins: `0`"
+    },
+    {
+      "id": "12",
+      "title": "User Cleanup Visibility Validation",
+      "status": "PASS",
+      "source": "web_app/test_reports/2026-02-15/user_cleanup_visibility_fix.md",
+      "report": "web_app/test_reports/2026-02-15/qa_suite_round4_detailed/12_user_cleanup_visibility_detailed.md",
+      "expected": "Legacy cleanup and visibility fix applied",
+      "got": "Cleanup report confirms removal and normalization"
+    }
+  ]
+}
