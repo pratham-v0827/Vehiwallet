@@ -84,6 +84,47 @@
         "mileage_range_valid": true,
         "status": "PASS"
       }
+    },
+    {
+      "name": "master_qa_user",
+      "purpose": "Single account for complete manual + regression QA",
+      "email": "vehiwallet.qa.master@example.com",
+      "password": "Dummy@12345",
+      "uid": "vuDw32IRewaolYm3FrLWhZxfEKe2",
+      "created_at_utc": "2026-02-15T11:30:29.436267+00:00",
+      "checks": {
+        "fuel_logs": 140,
+        "service_logs": 20,
+        "other_logs": 35,
+        "status": "PASS"
+      }
+    },
+    {
+      "name": "qa_admin_ops_user",
+      "purpose": "Admin-adjacent operational scenarios (user-side only checks)",
+      "email": "vehiwallet.qa.adminops@example.com",
+      "password": "Dummy@12345",
+      "uid": "aJ2mVhXPebOIF7fqjMhmTcbaihm1",
+      "created_at_utc": "2026-02-15T11:46:23.216102+00:00",
+      "checks": {}
+    },
+    {
+      "name": "qa_restricted_user",
+      "purpose": "Restricted-access path validation user",
+      "email": "vehiwallet.qa.restricted@example.com",
+      "password": "Dummy@12345",
+      "uid": "dLqHK3Y7O6NA10IRoPA4WpMSzuo2",
+      "created_at_utc": "2026-02-15T11:46:30.144597+00:00",
+      "checks": {}
+    },
+    {
+      "name": "qa_perf_stress_user",
+      "purpose": "Large-volume performance and analytics stress user",
+      "email": "vehiwallet.qa.perfstress@example.com",
+      "password": "Dummy@12345",
+      "uid": "eC6mJVgdyRVvdq4s8niICUI1sqn1",
+      "created_at_utc": "2026-02-15T11:46:32.851539+00:00",
+      "checks": {}
     }
   ]
 }
