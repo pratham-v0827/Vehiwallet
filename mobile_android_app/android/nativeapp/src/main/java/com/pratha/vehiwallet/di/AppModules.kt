@@ -1,13 +1,15 @@
-﻿package com.pratha.vehiwallet.di
+package com.pratha.vehiwallet.di
 
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.pratha.vehiwallet.data.repository.FirebaseAdminRepository
 import com.pratha.vehiwallet.data.repository.FirebaseAuthRepository
+import com.pratha.vehiwallet.data.repository.FirestoreExpenseRepository
 import com.pratha.vehiwallet.data.repository.FirestoreFuelLogRepository
 import com.pratha.vehiwallet.data.repository.FirestoreUserRepository
 import com.pratha.vehiwallet.domain.repository.AdminRepository
 import com.pratha.vehiwallet.domain.repository.AuthRepository
+import com.pratha.vehiwallet.domain.repository.ExpenseRepository
 import com.pratha.vehiwallet.domain.repository.FuelLogRepository
 import com.pratha.vehiwallet.domain.repository.UserRepository
 import dagger.Binds
@@ -45,6 +47,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindFuelLogRepository(impl: FirestoreFuelLogRepository): FuelLogRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindExpenseRepository(impl: FirestoreExpenseRepository): ExpenseRepository
 
     @Binds
     @Singleton

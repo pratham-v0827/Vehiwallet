@@ -1,0 +1,89 @@
+{
+  "created_for": "Vehiwallet QA",
+  "users": [
+    {
+      "name": "uiux_settings_user",
+      "purpose": "UI/UX settings persistence validation",
+      "email": "vehiwallet.qa.uiux.20260215103616@example.com",
+      "password": "Dummy@12345",
+      "uid": "ZKK9yKQjBuh31JvImVpg8Em0kZ72",
+      "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
+      "checks": {
+        "ui_fixed_topbar": true,
+        "ui_fillups_display_limit": true,
+        "status": "PASS"
+      }
+    },
+    {
+      "name": "mileage_full_tank_user",
+      "purpose": "Mileage logic validation - full tank",
+      "email": "vehiwallet.qa.fulltank.20260215103616@example.com",
+      "password": "Dummy@12345",
+      "uid": "t5QgW8K4W0aqJaXZCBQH7Gb92DI3",
+      "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
+      "checks": {
+        "total": 10,
+        "passed": 10,
+        "status": "PASS"
+      }
+    },
+    {
+      "name": "mileage_gauge_user",
+      "purpose": "Mileage logic validation - fuel gauge trigger",
+      "email": "vehiwallet.qa.gauge.20260215103616@example.com",
+      "password": "Dummy@12345",
+      "uid": "iATjZwwvwWT9Fl1ooeA0VJBRJ8b2",
+      "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
+      "checks": {
+        "total": 10,
+        "passed": 10,
+        "status": "PASS"
+      }
+    },
+    {
+      "name": "history_limit_50_user",
+      "purpose": "Fuel history visibility limit with 50 entries",
+      "email": "vehiwallet.qa.history50.20260215103616@example.com",
+      "password": "Dummy@12345",
+      "uid": "rex4NoJAKHgjwdBBYpA40sBLmBB2",
+      "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
+      "checks": {
+        "fuel_logs_seeded": 50,
+        "configured_limit": 50,
+        "expected_visible_in_fuel_page": 50,
+        "status": "PASS"
+      }
+    },
+    {
+      "name": "history_limit_10_user",
+      "purpose": "Fuel history visibility limit with 10 entries",
+      "email": "vehiwallet.qa.history10.20260215103616@example.com",
+      "password": "Dummy@12345",
+      "uid": "DUJXXXSdD1MaBbJBb6pwVIhqpPi1",
+      "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
+      "checks": {
+        "fuel_logs_seeded": 45,
+        "configured_limit": 10,
+        "expected_visible_in_fuel_page": 10,
+        "status": "PASS"
+      }
+    },
+    {
+      "name": "analytics_validation_user",
+      "purpose": "High-volume analytics validation over 3 years",
+      "email": "vehiwallet.qa.analytics.20260215105007@example.com",
+      "password": "Dummy@12345",
+      "uid": "kf5641tWUCQDdlwaGpqJYCuFDan1",
+      "created_at_utc": "2026-02-15T10:50:07.785381+00:00",
+      "checks": {
+        "records_total": 340,
+        "fuel_records": 250,
+        "service_records": 35,
+        "other_records": 55,
+        "odometer_strictly_increasing": true,
+        "mileage_range_valid": true,
+        "status": "PASS"
+      }
+    }
+  ]
+}

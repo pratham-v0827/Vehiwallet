@@ -21,11 +21,21 @@ const mileageModeNote = document.getElementById("mileage-mode-note");
 const mileageNote = document.getElementById("mileage-note");
 const meterLevelField = document.getElementById("meter-level-field");
 const locationHint = document.getElementById("location-hint");
+const fuelLogLimitNote = document.getElementById("fuel-log-limit-note");
 
 let currentUser = null;
 let currentProfile = null;
 let currentSettings = { mileage_method: "full_tank", fuel_gauge_trigger: "1", gauge_trigger_enabled: true };
 let cachedLogs = [];
+let uiFillupsDisplayLimit = 20;
+
+const clampFillupsLimit = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 20;
+  if (n < 10) return 10;
+  if (n > 50) return 50;
+  return [10, 20, 30, 50].includes(n) ? n : 20;
+};
 
 const setLocationHint = (message, isWarning = false) => {
   locationHint.textContent = message || "";
@@ -68,6 +78,7 @@ async function loadSettings() {
       fuel_gauge_trigger: currentProfile?.fuel_gauge_trigger || "1",
       gauge_trigger_enabled: currentProfile?.gauge_trigger_enabled !== false
     };
+    uiFillupsDisplayLimit = clampFillupsLimit(currentProfile?.ui_fillups_display_limit);
   }
   renderMode();
 }
@@ -76,6 +87,10 @@ async function loadLogs() {
   const q = query(collection(db, "fuel_logs"), where("uid", "==", currentUser.uid));
   const snap = await getDocs(q);
   cachedLogs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => toMillis(b) - toMillis(a));
+  const displayLimit = clampFillupsLimit(uiFillupsDisplayLimit);
+  if (fuelLogLimitNote) {
+    fuelLogLimitNote.textContent = `Showing last ${displayLimit} entries (most recent first).`;
+  }
 
   logList.innerHTML = "";
   if (!cachedLogs.length) {
@@ -83,7 +98,7 @@ async function loadLogs() {
     return;
   }
 
-  cachedLogs.forEach((d) => {
+  cachedLogs.slice(0, displayLimit).forEach((d) => {
     const date = d.date?.seconds ? new Date(d.date.seconds * 1000) : null;
     const mileageText = Number.isFinite(Number(d.mileage_value)) ? `${Number(d.mileage_value).toFixed(2)} km/L` : "NA";
     const div = document.createElement("div");

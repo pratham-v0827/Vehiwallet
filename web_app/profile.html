@@ -20,6 +20,7 @@
         <div class="actions">
           <a class="muted-link" href="web_page.html">Back to dashboard</a>
           <a class="muted-link" href="analytics.html">Analytics</a>
+          <a class="muted-link" href="settings.html">Settings</a>
           <button class="ghost" id="logout" type="button">Logout</button>
         </div>
       </div>
@@ -101,39 +102,6 @@
         </form>
       </section>
 
-      <section class="panel" id="settings" style="margin-top: 20px;">
-        <h2>Settings</h2>
-        <form id="settings-form">
-          <div class="field">
-            <label for="mileage_method">Mileage Calculation Method</label>
-            <select id="mileage_method" name="mileage_method" required>
-              <option value="full_tank">Option 1 (Default): Full Tank</option>
-              <option value="gauge">Option 2: Fuel Meter Gauging</option>
-            </select>
-          </div>
-          <div class="field inline" id="gauge-trigger-enable-wrap">
-            <input id="gauge_trigger_enabled" name="gauge_trigger_enabled" type="checkbox" checked />
-            <label for="gauge_trigger_enabled">Calculate mileage when fuel bar equals trigger</label>
-          </div>
-          <div class="field" id="fuel-gauge-trigger-field">
-            <label for="fuel_gauge_trigger">Fuel gauge trigger (bar)</label>
-            <select id="fuel_gauge_trigger" name="fuel_gauge_trigger">
-              <option value="1">1 bar</option>
-              <option value="2">2 bars</option>
-              <option value="3">3 bars</option>
-              <option value="4">4 bars</option>
-              <option value="5">5 bars</option>
-              <option value="6">6 bars</option>
-              <option value="7">7 bars</option>
-              <option value="8">8 bars</option>
-            </select>
-          </div>
-          <div class="actions">
-            <button class="primary" type="submit">Save settings</button>
-          </div>
-          <p class="note">Full Tank: mileage calculated only on full tank entries. Fuel Meter Gauging: mileage calculated when selected trigger bar matches.</p>
-        </form>
-      </section>
     </main>
   </div>
 
@@ -141,6 +109,8 @@
   <script type="module" src="profile.js"></script>
 </body>
 </html>
+
+
 
 
 

@@ -1,0 +1,63 @@
+{
+  "analytics_user": {
+    "email": "vehiwallet.qa.analytics.20260215105007@example.com",
+    "password": "Dummy@12345",
+    "uid": "kf5641tWUCQDdlwaGpqJYCuFDan1"
+  },
+  "data_generation_summary": {
+    "records_total": 340,
+    "fuel_records": 250,
+    "service_records": 35,
+    "other_records": 55,
+    "date_span_start": "2023-02-23T10:50:07.785381+00:00",
+    "date_span_end": "2026-02-12T10:50:07.785381+00:00"
+  },
+  "validation_results": {
+    "totals_full_range": {
+      "fuel": 533944.94,
+      "service": 125570.33,
+      "other": 92945.66,
+      "total": 752460.93
+    },
+    "sample_range_last_180_days_total": 135169.42,
+    "odometer_strictly_increasing": true,
+    "mileage_values_valid_range": true,
+    "csv_export_sample_file": "g:\\\\Vehiwallet\\\\web_app\\\\test_reports\\\\2026-02-15\\\\analytics_validation_export_sample.csv"
+  },
+  "same_users_smoke": [
+    {
+      "name": "uiux_settings_user",
+      "user_doc_exists": true,
+      "has_fuel_data": false,
+      "status": "WARN"
+    },
+    {
+      "name": "mileage_full_tank_user",
+      "user_doc_exists": true,
+      "has_fuel_data": true,
+      "status": "PASS"
+    },
+    {
+      "name": "mileage_gauge_user",
+      "user_doc_exists": true,
+      "has_fuel_data": true,
+      "status": "PASS"
+    },
+    {
+      "name": "history_limit_50_user",
+      "user_doc_exists": true,
+      "has_fuel_data": true,
+      "status": "PASS"
+    },
+    {
+      "name": "history_limit_10_user",
+      "user_doc_exists": true,
+      "has_fuel_data": true,
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "UI screenshot automation depends on local auth-domain compatibility.",
+    "CSV export sample is generated from validated dataset; browser download path may vary per environment."
+  ]
+}

@@ -1,4 +1,4 @@
-﻿package com.pratha.vehiwallet.domain.model
+package com.pratha.vehiwallet.domain.model
 
 data class UserProfile(
     val uid: String,
@@ -10,5 +10,8 @@ data class UserProfile(
     val vehicleModel: String = "",
     val fuelType: String = "",
     val registrationNumber: String = "",
+    val mileageMethod: String = "full_tank",
+    val fuelGaugeTrigger: Int = 1,
+    val gaugeTriggerEnabled: Boolean = true,
     val status: String = "active"
 )

@@ -1,4 +1,4 @@
-﻿import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, money, requireUser } from "./session_utils.js";
 
@@ -6,28 +6,105 @@ bindShellMenu();
 bindProfileAndLogout();
 
 const ids = {
-  fuelMonth: document.getElementById("a-fuel-month"),
-  fuelYear: document.getElementById("a-fuel-year"),
-  service: document.getElementById("a-service"),
-  other: document.getElementById("a-other"),
-  mileage: document.getElementById("a-mileage"),
-  expenseTrend: document.getElementById("expense-trend"),
-  mileageTrend: document.getElementById("mileage-trend")
+  fromDate: document.getElementById("from-date"),
+  toDate: document.getElementById("to-date"),
+  catFuel: document.getElementById("cat-fuel"),
+  catService: document.getElementById("cat-service"),
+  catOther: document.getElementById("cat-other"),
+  preset30d: document.getElementById("preset-30d"),
+  preset90d: document.getElementById("preset-90d"),
+  preset1y: document.getElementById("preset-1y"),
+  presetAll: document.getElementById("preset-all"),
+  exportCsv: document.getElementById("export-csv"),
+  kTotalExpense: document.getElementById("k-total-expense"),
+  kFuelExpense: document.getElementById("k-fuel-expense"),
+  kServiceExpense: document.getElementById("k-service-expense"),
+  kOtherExpense: document.getElementById("k-other-expense"),
+  kAvgMonthly: document.getElementById("k-avg-monthly"),
+  kAvgMileage: document.getElementById("k-avg-mileage"),
+  kCostPerKm: document.getElementById("k-cost-per-km"),
+  kDistance: document.getElementById("k-distance"),
+  kFuelFills: document.getElementById("k-fuel-fills"),
+  kServices: document.getElementById("k-services"),
+  cmpMonth: document.getElementById("cmp-month"),
+  cmpYear: document.getElementById("cmp-year"),
+  cmpRatio: document.getElementById("cmp-ratio"),
+  alerts: document.getElementById("high-spend-alerts"),
+  trendMonthlyExpense: document.getElementById("trend-monthly-expense"),
+  trendYearlyExpense: document.getElementById("trend-yearly-expense"),
+  trendMileage: document.getElementById("trend-mileage"),
+  trendCostPerKm: document.getElementById("trend-cost-per-km"),
+  trendCategoryCompare: document.getElementById("trend-category-compare")
 };
 
-const toDate = (entry) => (entry?.date?.seconds ? new Date(entry.date.seconds * 1000) : new Date(0));
+const state = {
+  userId: null,
+  allFuel: [],
+  allService: [],
+  allOther: []
+};
 
-function monthKey(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+const toEpoch = (value) => {
+  if (!value) return 0;
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  if (value?.seconds) return value.seconds * 1000;
+  if (typeof value?.toDate === "function") return value.toDate().getTime();
+  return 0;
+};
+
+const toMillis = (entry) => toEpoch(entry?.date) || toEpoch(entry?.createdAt);
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const fmtDateInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+function parseRange() {
+  const from = ids.fromDate.value ? new Date(`${ids.fromDate.value}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
+  const to = ids.toDate.value ? new Date(`${ids.toDate.value}T23:59:59`).getTime() : Number.POSITIVE_INFINITY;
+  return { from, to };
 }
 
-function renderBars(container, points, formatter = (v) => v.toFixed(1)) {
+function selectedCategories() {
+  return {
+    fuel: ids.catFuel.checked,
+    service: ids.catService.checked,
+    other: ids.catOther.checked
+  };
+}
+
+function applyRange(rows, range) {
+  return rows.filter((x) => {
+    const t = toMillis(x);
+    return t >= range.from && t <= range.to;
+  });
+}
+
+function monthKey(ts) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function yearKey(ts) {
+  return String(new Date(ts).getFullYear());
+}
+
+function monthsBetween(from, to) {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return 1;
+  const a = new Date(from);
+  const b = new Date(to);
+  const count = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + 1;
+  return Math.max(1, count);
+}
+
+function renderBars(container, points, formatter, emptyLabel = "No data available.") {
   container.innerHTML = "";
   if (!points.length) {
-    container.innerHTML = `<div class="empty-state">No data available.</div>`;
+    container.innerHTML = `<div class="empty-state">${emptyLabel}</div>`;
     return;
   }
-
   const max = Math.max(...points.map((p) => p.value), 1);
   points.forEach((point) => {
     const row = document.createElement("div");
@@ -41,66 +118,387 @@ function renderBars(container, points, formatter = (v) => v.toFixed(1)) {
   });
 }
 
-requireUser(async ({ user }) => {
-  const [fuelSnap, serviceSnap, otherSnap] = await Promise.all([
-    getDocs(query(collection(db, "fuel_logs"), where("uid", "==", user.uid))),
-    getDocs(query(collection(db, "service_logs"), where("uid", "==", user.uid))),
-    getDocs(query(collection(db, "other_charges"), where("uid", "==", user.uid)))
-  ]);
-
-  const fuel = fuelSnap.docs.map((d) => d.data());
-  const service = serviceSnap.docs.map((d) => d.data());
-  const other = otherSnap.docs.map((d) => d.data());
-
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startOfYear = new Date(now.getFullYear(), 0, 1);
-
-  const fuelMonth = fuel.filter((x) => toDate(x) >= startOfMonth).reduce((s, x) => s + Number(x.fuel_total_cost || 0), 0);
-  const fuelYear = fuel.filter((x) => toDate(x) >= startOfYear).reduce((s, x) => s + Number(x.fuel_total_cost || 0), 0);
-  const serviceTotal = service.reduce((s, x) => s + Number(x.amount || 0), 0);
-  const otherTotal = other.reduce((s, x) => s + Number(x.amount || 0), 0);
-
-  const mileageRows = fuel.map((x) => Number(x.mileage_value)).filter((x) => Number.isFinite(x));
-  const avgMileage = mileageRows.length ? mileageRows.reduce((a, b) => a + b, 0) / mileageRows.length : null;
-
-  ids.fuelMonth.textContent = money(fuelMonth);
-  ids.fuelYear.textContent = money(fuelYear);
-  ids.service.textContent = money(serviceTotal);
-  ids.other.textContent = money(otherTotal);
-  ids.mileage.textContent = avgMileage ? `${avgMileage.toFixed(2)} km/L` : "NA";
-
-  const monthBuckets = new Map();
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    monthBuckets.set(monthKey(d), { label: d.toLocaleString("en-IN", { month: "short" }), expense: 0, mileageTotal: 0, mileageCount: 0 });
+function pctChange(current, previous) {
+  if (!Number.isFinite(previous) || previous === 0) {
+    if (!Number.isFinite(current) || current === 0) return "0.0%";
+    return "New";
   }
+  const p = ((current - previous) / previous) * 100;
+  const sign = p > 0 ? "+" : "";
+  return `${sign}${p.toFixed(1)}%`;
+}
 
-  fuel.forEach((row) => {
-    const key = monthKey(toDate(row));
-    if (!monthBuckets.has(key)) return;
-    const bucket = monthBuckets.get(key);
-    bucket.expense += Number(row.fuel_total_cost || 0);
-    if (Number.isFinite(Number(row.mileage_value))) {
-      bucket.mileageTotal += Number(row.mileage_value);
-      bucket.mileageCount += 1;
+function computeAnalytics() {
+  const range = parseRange();
+  const cats = selectedCategories();
+
+  const fuel = cats.fuel ? applyRange(state.allFuel, range) : [];
+  const service = cats.service ? applyRange(state.allService, range) : [];
+  const other = cats.other ? applyRange(state.allOther, range) : [];
+
+  const fuelExpense = fuel.reduce((s, x) => s + safeNum(x.fuel_total_cost), 0);
+  const serviceExpense = service.reduce((s, x) => s + safeNum(x.amount), 0);
+  const otherExpense = other.reduce((s, x) => s + safeNum(x.amount), 0);
+  const totalExpense = fuelExpense + serviceExpense + otherExpense;
+
+  const sortedFuelByOdo = [...fuel]
+    .map((x) => ({ ...x, odometer_reading: safeNum(x.odometer_reading), t: toMillis(x) }))
+    .filter((x) => x.odometer_reading > 0)
+    .sort((a, b) => a.t - b.t);
+  const totalDistance = sortedFuelByOdo.length >= 2
+    ? Math.max(0, sortedFuelByOdo[sortedFuelByOdo.length - 1].odometer_reading - sortedFuelByOdo[0].odometer_reading)
+    : 0;
+
+  const mileageRows = fuel.map((x) => safeNum(x.mileage_value)).filter((x) => x > 0);
+  const avgMileage = mileageRows.length ? mileageRows.reduce((a, b) => a + b, 0) / mileageRows.length : null;
+  const costPerKm = totalDistance > 0 ? totalExpense / totalDistance : null;
+
+  const monthCount = monthsBetween(
+    Number.isFinite(range.from) ? range.from : Math.min(...[...fuel, ...service, ...other].map(toMillis).filter((x) => x > 0), Date.now()),
+    Number.isFinite(range.to) ? range.to : Date.now()
+  );
+  const avgMonthlyExpense = totalExpense / monthCount;
+
+  const fuelFillCount = fuel.length;
+  const serviceCount = service.length;
+
+  return {
+    range,
+    cats,
+    fuel,
+    service,
+    other,
+    fuelExpense,
+    serviceExpense,
+    otherExpense,
+    totalExpense,
+    totalDistance,
+    avgMileage,
+    costPerKm,
+    avgMonthlyExpense,
+    fuelFillCount,
+    serviceCount
+  };
+}
+
+function renderKpis(model) {
+  ids.kTotalExpense.textContent = money(model.totalExpense);
+  ids.kFuelExpense.textContent = money(model.fuelExpense);
+  ids.kServiceExpense.textContent = money(model.serviceExpense);
+  ids.kOtherExpense.textContent = money(model.otherExpense);
+  ids.kAvgMonthly.textContent = money(model.avgMonthlyExpense);
+  ids.kAvgMileage.textContent = model.avgMileage ? `${model.avgMileage.toFixed(2)} km/L` : "NA";
+  ids.kCostPerKm.textContent = model.costPerKm ? `${money(model.costPerKm)} / km` : "NA";
+  ids.kDistance.textContent = `${model.totalDistance.toFixed(0)} km`;
+  ids.kFuelFills.textContent = String(model.fuelFillCount);
+  ids.kServices.textContent = String(model.serviceCount);
+}
+
+function buildMonthlyExpenseTrend(model) {
+  const buckets = new Map();
+  [...model.fuel, ...model.service, ...model.other].forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const key = monthKey(t);
+    if (!buckets.has(key)) {
+      const d = new Date(t);
+      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), value: 0 });
+    }
+    const amount = safeNum(row.fuel_total_cost) + safeNum(row.amount);
+    buckets.get(key).value += amount;
+  });
+  return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => v);
+}
+
+function buildYearlyExpenseTrend(model) {
+  const buckets = new Map();
+  [...model.fuel, ...model.service, ...model.other].forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const key = yearKey(t);
+    if (!buckets.has(key)) buckets.set(key, { label: key, value: 0 });
+    const amount = safeNum(row.fuel_total_cost) + safeNum(row.amount);
+    buckets.get(key).value += amount;
+  });
+  return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => v);
+}
+
+function buildMileageTrend(model) {
+  const buckets = new Map();
+  model.fuel.forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const mileage = safeNum(row.mileage_value);
+    if (!mileage) return;
+    const key = monthKey(t);
+    if (!buckets.has(key)) {
+      const d = new Date(t);
+      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), total: 0, count: 0 });
+    }
+    const b = buckets.get(key);
+    b.total += mileage;
+    b.count += 1;
+  });
+  return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => ({
+    label: v.label,
+    value: v.count ? v.total / v.count : 0
+  }));
+}
+
+function buildCostPerKmTrend(model) {
+  const buckets = new Map();
+  model.fuel.forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const key = monthKey(t);
+    if (!buckets.has(key)) {
+      const d = new Date(t);
+      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), cost: 0, minOdo: null, maxOdo: null });
+    }
+    const b = buckets.get(key);
+    b.cost += safeNum(row.fuel_total_cost);
+    const odo = safeNum(row.odometer_reading);
+    if (odo > 0) {
+      b.minOdo = b.minOdo === null ? odo : Math.min(b.minOdo, odo);
+      b.maxOdo = b.maxOdo === null ? odo : Math.max(b.maxOdo, odo);
     }
   });
-
-  service.forEach((row) => {
-    const key = monthKey(toDate(row));
-    if (monthBuckets.has(key)) monthBuckets.get(key).expense += Number(row.amount || 0);
+  model.service.forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const key = monthKey(t);
+    if (!buckets.has(key)) {
+      const d = new Date(t);
+      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), cost: 0, minOdo: null, maxOdo: null });
+    }
+    buckets.get(key).cost += safeNum(row.amount);
+  });
+  model.other.forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const key = monthKey(t);
+    if (!buckets.has(key)) {
+      const d = new Date(t);
+      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), cost: 0, minOdo: null, maxOdo: null });
+    }
+    buckets.get(key).cost += safeNum(row.amount);
   });
 
-  other.forEach((row) => {
-    const key = monthKey(toDate(row));
-    if (monthBuckets.has(key)) monthBuckets.get(key).expense += Number(row.amount || 0);
+  return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => {
+    const distance = v.minOdo !== null && v.maxOdo !== null ? Math.max(0, v.maxOdo - v.minOdo) : 0;
+    return { label: v.label, value: distance > 0 ? v.cost / distance : 0 };
   });
+}
 
-  const expenseTrend = [...monthBuckets.values()].map((x) => ({ label: x.label, value: x.expense }));
-  const mileageTrend = [...monthBuckets.values()].map((x) => ({ label: x.label, value: x.mileageCount ? x.mileageTotal / x.mileageCount : 0 }));
+function renderComparisons(model) {
+  const now = new Date();
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).getTime();
+  const thisYearStart = new Date(now.getFullYear(), 0, 1).getTime();
+  const lastYearStart = new Date(now.getFullYear() - 1, 0, 1).getTime();
+  const lastYearEnd = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59).getTime();
 
-  renderBars(ids.expenseTrend, expenseTrend, (v) => money(v));
-  renderBars(ids.mileageTrend, mileageTrend, (v) => `${v.toFixed(2)} km/L`);
+  const inRange = (row, start, end) => {
+    const t = toMillis(row);
+    return t >= start && t <= end;
+  };
+
+  const rows = [
+    ...(model.cats.fuel ? state.allFuel : []),
+    ...(model.cats.service ? state.allService : []),
+    ...(model.cats.other ? state.allOther : [])
+  ];
+  const amountOf = (x) => safeNum(x.fuel_total_cost) + safeNum(x.amount);
+
+  const thisMonth = rows.filter((x) => inRange(x, thisMonthStart, Date.now())).reduce((s, x) => s + amountOf(x), 0);
+  const lastMonth = rows.filter((x) => inRange(x, lastMonthStart, lastMonthEnd)).reduce((s, x) => s + amountOf(x), 0);
+  const thisYear = rows.filter((x) => inRange(x, thisYearStart, Date.now())).reduce((s, x) => s + amountOf(x), 0);
+  const lastYear = rows.filter((x) => inRange(x, lastYearStart, lastYearEnd)).reduce((s, x) => s + amountOf(x), 0);
+
+  ids.cmpMonth.textContent = `${money(thisMonth)} vs ${money(lastMonth)} (${pctChange(thisMonth, lastMonth)})`;
+  ids.cmpYear.textContent = `${money(thisYear)} vs ${money(lastYear)} (${pctChange(thisYear, lastYear)})`;
+  ids.cmpRatio.textContent = model.serviceExpense > 0
+    ? `${(model.fuelExpense / model.serviceExpense).toFixed(2)} : 1`
+    : "NA";
+}
+
+function renderAlerts(model) {
+  ids.alerts.innerHTML = "";
+  const monthly = buildMonthlyExpenseTrend(model);
+  if (!monthly.length) {
+    ids.alerts.innerHTML = `<div class="empty-state">No alerts for selected range.</div>`;
+    return;
+  }
+  const values = monthly.map((x) => x.value);
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  const threshold = avg * 1.4;
+  const hot = monthly.filter((x) => x.value > threshold).slice(-6);
+  if (!hot.length) {
+    ids.alerts.innerHTML = `<div class="empty-state">No high spend alerts in selected range.</div>`;
+    return;
+  }
+  hot.forEach((x) => {
+    const row = document.createElement("div");
+    row.className = "entry";
+    row.innerHTML = `
+      <h3>${x.label}</h3>
+      <div class="entry-grid">
+        <span><strong>Spend</strong> ${money(x.value)}</span>
+        <span><strong>Alert</strong> Above expected monthly average</span>
+      </div>
+    `;
+    ids.alerts.appendChild(row);
+  });
+}
+
+function renderTrends(model) {
+  const monthlyExpense = buildMonthlyExpenseTrend(model);
+  const yearlyExpense = buildYearlyExpenseTrend(model);
+  const mileageTrend = buildMileageTrend(model);
+  const costPerKmTrend = buildCostPerKmTrend(model);
+  const categoryCompare = [
+    { label: "Fuel", value: model.fuelExpense },
+    { label: "Service", value: model.serviceExpense },
+    { label: "Other", value: model.otherExpense }
+  ].filter((x) => x.value > 0);
+
+  renderBars(ids.trendMonthlyExpense, monthlyExpense, (v) => money(v));
+  renderBars(ids.trendYearlyExpense, yearlyExpense, (v) => money(v));
+  renderBars(ids.trendMileage, mileageTrend, (v) => `${v.toFixed(2)} km/L`);
+  renderBars(ids.trendCostPerKm, costPerKmTrend, (v) => (v > 0 ? `${money(v)} / km` : "NA"));
+  renderBars(ids.trendCategoryCompare, categoryCompare, (v) => money(v));
+}
+
+function renderAll() {
+  const model = computeAnalytics();
+  renderKpis(model);
+  renderComparisons(model);
+  renderAlerts(model);
+  renderTrends(model);
+}
+
+function setPreset(days) {
+  const end = new Date();
+  const start = new Date(end);
+  start.setDate(end.getDate() - days);
+  ids.fromDate.value = fmtDateInput(start);
+  ids.toDate.value = fmtDateInput(end);
+  renderAll();
+}
+
+function setAllTime() {
+  const allRows = [...state.allFuel, ...state.allService, ...state.allOther];
+  const times = allRows.map(toMillis).filter((x) => x > 0);
+  if (!times.length) {
+    ids.fromDate.value = "";
+    ids.toDate.value = "";
+    renderAll();
+    return;
+  }
+  const min = new Date(Math.min(...times));
+  const max = new Date(Math.max(...times));
+  ids.fromDate.value = fmtDateInput(min);
+  ids.toDate.value = fmtDateInput(max);
+  renderAll();
+}
+
+function csvEscape(v) {
+  const s = String(v ?? "");
+  if (s.includes(",") || s.includes("\"") || s.includes("\n")) {
+    return `"${s.replace(/"/g, "\"\"")}"`;
+  }
+  return s;
+}
+
+function exportCsv() {
+  const model = computeAnalytics();
+  const range = parseRange();
+  const rows = [];
+  rows.push(["metric", "value"]);
+  rows.push(["total_expense", model.totalExpense.toFixed(2)]);
+  rows.push(["fuel_expense", model.fuelExpense.toFixed(2)]);
+  rows.push(["service_expense", model.serviceExpense.toFixed(2)]);
+  rows.push(["other_expense", model.otherExpense.toFixed(2)]);
+  rows.push(["avg_monthly_expense", model.avgMonthlyExpense.toFixed(2)]);
+  rows.push(["avg_mileage", model.avgMileage ? model.avgMileage.toFixed(3) : "NA"]);
+  rows.push(["cost_per_km", model.costPerKm ? model.costPerKm.toFixed(3) : "NA"]);
+  rows.push(["total_distance_km", model.totalDistance.toFixed(2)]);
+  rows.push(["fuel_fills", model.fuelFillCount]);
+  rows.push(["service_count", model.serviceCount]);
+  rows.push([]);
+  rows.push(["section", "type", "timestamp", "amount", "odometer", "mileage", "details"]);
+
+  const pushRow = (section, type, item, amount, odometer = "", mileage = "", details = "") => {
+    rows.push([
+      section,
+      type,
+      new Date(toMillis(item)).toISOString(),
+      Number(amount).toFixed(2),
+      odometer,
+      mileage,
+      details
+    ]);
+  };
+  model.fuel.forEach((x) => pushRow("entries", "fuel", x, safeNum(x.fuel_total_cost), safeNum(x.odometer_reading), safeNum(x.mileage_value) || "", x.location || ""));
+  model.service.forEach((x) => pushRow("entries", "service", x, safeNum(x.amount), safeNum(x.odometer), "", x.station_name || ""));
+  model.other.forEach((x) => pushRow("entries", "other", x, safeNum(x.amount), "", "", x.category_name || ""));
+
+  const csv = rows.map((r) => r.map(csvEscape).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const f = ids.fromDate.value || "start";
+  const t = ids.toDate.value || "end";
+  a.href = url;
+  a.download = `vehiwallet_analytics_${f}_to_${t}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  void range;
+}
+
+function bindEvents() {
+  [ids.fromDate, ids.toDate, ids.catFuel, ids.catService, ids.catOther].forEach((el) => {
+    el.addEventListener("change", () => {
+      if (!ids.catFuel.checked && !ids.catService.checked && !ids.catOther.checked) {
+        ids.catFuel.checked = true;
+      }
+      renderAll();
+    });
+  });
+  ids.preset30d.addEventListener("click", () => setPreset(30));
+  ids.preset90d.addEventListener("click", () => setPreset(90));
+  ids.preset1y.addEventListener("click", () => setPreset(365));
+  ids.presetAll.addEventListener("click", setAllTime);
+  ids.exportCsv.addEventListener("click", exportCsv);
+}
+
+async function fetchUserDocs(collectionName, uid) {
+  try {
+    const snap = await getDocs(query(collection(db, collectionName), where("uid", "==", uid)));
+    return snap.docs.map((d) => d.data());
+  } catch {
+    try {
+      const all = await getDocs(collection(db, collectionName));
+      return all.docs.map((d) => d.data()).filter((x) => x?.uid === uid);
+    } catch {
+      return [];
+    }
+  }
+}
+
+requireUser(async ({ user }) => {
+  state.userId = user.uid;
+  bindEvents();
+  const [fuel, service, other] = await Promise.all([
+    fetchUserDocs("fuel_logs", user.uid),
+    fetchUserDocs("service_logs", user.uid),
+    fetchUserDocs("other_charges", user.uid)
+  ]);
+  state.allFuel = fuel;
+  state.allService = service;
+  state.allOther = other;
+  setAllTime();
 });
-

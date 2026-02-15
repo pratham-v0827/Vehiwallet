@@ -54,6 +54,9 @@ class ProfileViewModel @Inject constructor(
                         vehicleModel = profile?.vehicleModel.orEmpty(),
                         fuelType = profile?.fuelType.orEmpty(),
                         registrationNumber = profile?.registrationNumber.orEmpty(),
+                        mileageMethod = profile?.mileageMethod ?: "full_tank",
+                        fuelGaugeTrigger = (profile?.fuelGaugeTrigger ?: 1).toString(),
+                        gaugeTriggerEnabled = profile?.gaugeTriggerEnabled != false,
                         status = profile?.status ?: "active"
                     )
                 }
@@ -76,9 +79,13 @@ class ProfileViewModel @Inject constructor(
     fun onVehicleModelChanged(value: String) = updateState { it.copy(vehicleModel = value) }
     fun onFuelTypeChanged(value: String) = updateState { it.copy(fuelType = value) }
     fun onRegistrationNumberChanged(value: String) = updateState { it.copy(registrationNumber = value) }
+    fun onMileageMethodChanged(value: String) = updateState { it.copy(mileageMethod = value) }
+    fun onFuelGaugeTriggerChanged(value: String) = updateState { it.copy(fuelGaugeTrigger = value) }
+    fun onGaugeTriggerEnabledChanged(value: Boolean) = updateState { it.copy(gaugeTriggerEnabled = value) }
 
     fun saveProfile() {
         val state = uiState.value
+        val trigger = state.fuelGaugeTrigger.toIntOrNull() ?: 1
         viewModelScope.launch {
             runCatching {
                 val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
@@ -93,11 +100,14 @@ class ProfileViewModel @Inject constructor(
                         vehicleModel = state.vehicleModel,
                         fuelType = state.fuelType,
                         registrationNumber = state.registrationNumber,
+                        mileageMethod = state.mileageMethod,
+                        fuelGaugeTrigger = trigger,
+                        gaugeTriggerEnabled = state.gaugeTriggerEnabled,
                         status = state.status
                     )
                 )
             }.onSuccess {
-                updateState { it.copy(message = "Profile updated.", isError = false) }
+                updateState { it.copy(message = "Profile and settings updated.", isError = false) }
             }.onFailure { err ->
                 updateState {
                     it.copy(
