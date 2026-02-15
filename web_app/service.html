@@ -1,0 +1,110 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet | Service</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <img class="brand-logo" src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet logo" />
+          <span>Vehiwallet</span>
+        </div>
+        <nav class="nav-links">
+          <a href="web_page.html">Dashboard</a>
+          <a href="fuel.html">Fuel Fill</a>
+          <a href="service.html">Service</a>
+          <a href="other_charges.html">Other Charges</a>
+          <a href="analytics.html">Analytics</a>
+          <a href="profile.html#settings">Settings</a>
+        </nav>
+        <div class="user-menu">
+          <button class="menu-trigger" id="user-menu-btn" type="button">
+            <span id="user-name">Account</span>
+            <span class="pill" id="user-role">User</span>
+          </button>
+          <div class="menu-list" id="user-menu">
+            <button type="button" id="edit-profile">Edit profile</button>
+            <button type="button" id="open-settings">Settings</button>
+            <button type="button" id="logout">Logout</button>
+          </div>
+        </div>
+        <button class="menu-btn" type="button" aria-label="Open menu">&#9776;</button>
+      </div>
+    </header>
+
+    <div class="drawer">
+      <div class="drawer-backdrop" aria-hidden="true"></div>
+      <div class="drawer-panel">
+        <strong>Navigate</strong>
+        <a href="web_page.html">Dashboard</a>
+        <a href="fuel.html">Fuel Fill</a>
+        <a href="service.html">Service</a>
+        <a href="other_charges.html">Other Charges</a>
+        <a href="analytics.html">Analytics</a>
+          <a href="profile.html#settings">Settings</a>
+      </div>
+    </div>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Service Entries</h1>
+          <p>Add and track periodic servicing costs with complete notes and odometer context.</p>
+        </div>
+      </section>
+
+      <section class="layout" style="margin-top: 8px;">
+        <div class="panel">
+          <h2>Add Service Entry</h2>
+          <form id="service-form">
+            <div class="field">
+              <label for="station_name">Service station name</label>
+              <input id="station_name" name="station_name" required />
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="service_date">Date</label>
+                <input id="service_date" name="service_date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="service_odometer">Odometer</label>
+                <input id="service_odometer" name="odometer" type="number" step="0.1" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="service_amount">Amount</label>
+              <input id="service_amount" name="amount" type="number" step="0.1" required />
+            </div>
+            <div class="field">
+              <label for="service_notes">Notes</label>
+              <textarea id="service_notes" name="notes" placeholder="Work done, parts, remarks"></textarea>
+            </div>
+            <div class="actions">
+              <button class="primary" type="submit">Save Service</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Service History</h2>
+          <div id="service-list" class="log-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="service.js"></script>
+</body>
+</html>
+
+
+

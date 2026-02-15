@@ -36,6 +36,17 @@ let currentProfile = null;
 const statusPill = document.getElementById("account-status");
 const emailLabel = document.getElementById("account-email");
 const form = document.getElementById("profile-form");
+const settingsForm = document.getElementById("settings-form");
+const mileageMethodInput = document.getElementById("mileage_method");
+const fuelGaugeField = document.getElementById("fuel-gauge-trigger-field");
+const gaugeEnabledInput = document.getElementById("gauge_trigger_enabled");
+const gaugeEnableWrap = document.getElementById("gauge-trigger-enable-wrap");
+
+const refreshSettingsUi = () => {
+  const isGaugeMode = mileageMethodInput.value === "gauge";
+  gaugeEnableWrap.style.display = isGaugeMode ? "inline-flex" : "none";
+  fuelGaugeField.style.display = isGaugeMode && gaugeEnabledInput.checked ? "block" : "none";
+};
 
 const loadProfile = async () => {
   const profileRef = doc(db, "users", currentUser.uid);
@@ -55,6 +66,10 @@ const loadProfile = async () => {
     form.vehicle_model.value = currentProfile.vehicle_model || "";
     form.fuel_type.value = currentProfile.fuel_type || "";
     form.registration_number.value = currentProfile.registration_number || "";
+    settingsForm.mileage_method.value = currentProfile.mileage_method || "full_tank";
+    settingsForm.fuel_gauge_trigger.value = currentProfile.fuel_gauge_trigger || "1";
+    settingsForm.gauge_trigger_enabled.checked = currentProfile.gauge_trigger_enabled !== false;
+    refreshSettingsUi();
     statusPill.textContent = currentProfile.status || "active";
   } else {
     form.email.value = currentUser.email || "";
@@ -64,6 +79,10 @@ const loadProfile = async () => {
       createdAt: serverTimestamp()
     });
     statusPill.textContent = "active";
+    settingsForm.mileage_method.value = "full_tank";
+    settingsForm.fuel_gauge_trigger.value = "1";
+    settingsForm.gauge_trigger_enabled.checked = true;
+    refreshSettingsUi();
   }
   emailLabel.textContent = currentUser.email || "";
 };
@@ -82,6 +101,22 @@ form.addEventListener("submit", async (e) => {
   alert("Profile updated.");
 });
 
+mileageMethodInput.addEventListener("change", refreshSettingsUi);
+gaugeEnabledInput.addEventListener("change", refreshSettingsUi);
+
+settingsForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser) return;
+  const data = Object.fromEntries(new FormData(settingsForm).entries());
+  await setDoc(doc(db, "users", currentUser.uid), {
+    mileage_method: data.mileage_method || "full_tank",
+    fuel_gauge_trigger: data.fuel_gauge_trigger || "1",
+    gauge_trigger_enabled: data.gauge_trigger_enabled === "on",
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+  alert("Settings updated.");
+});
+
 const logoutBtn = document.getElementById("logout");
 logoutBtn.addEventListener("click", async () => {
   await signOut(auth);
@@ -95,4 +130,7 @@ onAuthStateChanged(auth, async (user) => {
   }
   currentUser = user;
   await loadProfile();
+  if (window.location.hash === "#settings") {
+    document.getElementById("settings")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });

@@ -18,9 +18,12 @@
           <span>Vehiwallet</span>
         </div>
         <nav class="nav-links">
-          <a href="#" data-scroll=".hero">Overview</a>
-          <a href="#" data-scroll="#fuel-form">Add Entry</a>
-          <a href="#" data-scroll="#log-list">Logs</a>
+          <a href="web_page.html">Dashboard</a>
+          <a href="fuel.html">Fuel Fill</a>
+          <a href="service.html">Service</a>
+          <a href="other_charges.html">Other Charges</a>
+          <a href="analytics.html">Analytics</a>
+          <a href="profile.html#settings">Settings</a>
         </nav>
         <div class="user-menu">
           <button class="menu-trigger" id="user-menu-btn" type="button">
@@ -29,10 +32,11 @@
           </button>
           <div class="menu-list" id="user-menu">
             <button type="button" id="edit-profile">Edit profile</button>
+            <button type="button" id="open-settings">Settings</button>
             <button type="button" id="logout">Logout</button>
           </div>
         </div>
-        <button class="menu-btn" type="button" aria-label="Open menu">☰</button>
+        <button class="menu-btn" type="button" aria-label="Open menu">&#9776;</button>
       </div>
     </header>
 
@@ -40,353 +44,113 @@
       <div class="drawer-backdrop" aria-hidden="true"></div>
       <div class="drawer-panel">
         <strong>Navigate</strong>
-        <a href="#" data-scroll=".hero">Overview</a>
-        <a href="#" data-scroll="#fuel-form">Add Entry</a>
-        <a href="#" data-scroll="#log-list">Logs</a>
+        <a href="web_page.html">Dashboard</a>
+        <a href="fuel.html">Fuel Fill</a>
+        <a href="service.html">Service</a>
+        <a href="other_charges.html">Other Charges</a>
+        <a href="analytics.html">Analytics</a>
+        <a href="profile.html#settings">Settings</a>
       </div>
     </div>
 
     <main>
       <section class="hero">
         <div>
-          <h1>Fuel clarity for every trip.</h1>
-          <p>Track fill-ups, keep costs transparent, and spot trends before they cost you. Everything you need to stay on top of mileage, spend, and fuel efficiency.</p>
-          <div class="stats">
-            <div class="stat">
-              <small>Total liters</small>
-              <strong id="stat-volume">—</strong>
-            </div>
-            <div class="stat">
-              <small>Total spend</small>
-              <strong id="stat-spend">—</strong>
-            </div>
-            <div class="stat">
-              <small>Avg price / L</small>
-              <strong id="stat-price">—</strong>
-            </div>
-            <div class="stat">
-              <small>Last odometer</small>
-              <strong id="stat-odo">—</strong>
-            </div>
-            <div class="stat">
-              <small>Log entries</small>
-              <strong id="stat-count">0</strong>
-            </div>
-          </div>
+          <h1>Expense dashboard</h1>
+          <p>Track all vehicle costs in one clean view. Use period filters and recent activity for quick decisions.</p>
         </div>
         <div class="hero-card">
-          <h2>Today’s Focus</h2>
-          <p class="note">Capture today’s fill-up, auto-calculate the total, and keep location handy for future audits.</p>
-          <div class="actions">
-            <button class="primary" type="button" data-scroll="#fuel-form">Add a log</button>
-            <button class="ghost" type="button" data-scroll="#log-list">View history</button>
+          <h2>Quick Actions</h2>
+          <div class="actions" style="margin-top: 12px;">
+            <a class="primary" href="fuel.html">Fuel Fill-Up</a>
+            <a class="ghost" href="service.html">Service Entry</a>
+            <a class="ghost" href="other_charges.html">Other Charges</a>
+            <a class="ghost" href="profile.html#settings">Mileage Settings</a>
           </div>
         </div>
       </section>
 
-      <section class="layout" style="margin-top: 24px;">
-        <div class="panel">
-          <h2>Add Fuel Entry</h2>
-          <form id="fuel-form">
-            <div class="row">
-              <div class="field">
-                <label for="odometer_reading">Odometer Reading (km)</label>
-                <input id="odometer_reading" name="odometer_reading" required type="number" step="0.1" />
-              </div>
-              <div class="field">
-                <label for="fuel_volume">Fuel Volume (L)</label>
-                <input id="fuel_volume" name="fuel_volume" required type="number" step="0.1" />
-              </div>
-            </div>
-            <div class="row">
-              <div class="field">
-                <label for="fuel_price">Fuel Price (₹ / L)</label>
-                <input id="fuel_price" name="fuel_price" required type="number" step="0.1" />
-              </div>
-              <div class="field">
-                <label for="fuel_total_cost">Total Cost (₹)</label>
-                <input id="fuel_total_cost" name="fuel_total_cost" required type="number" step="0.1" />
-              </div>
-            </div>
-            <div class="row">
-              <div class="field">
-                <label for="fuel_type_log">Fuel Type</label>
-                <input id="fuel_type_log" name="fuel_type" placeholder="Petrol / Diesel" required />
-              </div>
-              <div class="field">
-                <label for="date_local">Date & Time</label>
-                <input id="date_local" name="date_local" type="datetime-local" />
-              </div>
-            </div>
-            <div class="field">
-              <label for="location">Location</label>
-              <input id="location" name="location" placeholder="City, station, or coordinates" required />
-            </div>
-            <div class="field">
-              <label for="notes">Notes</label>
-              <textarea id="notes" name="notes" placeholder="Payment method, station name, or observations"></textarea>
-            </div>
-            <div class="actions">
-              <button class="primary" type="submit">Save Entry</button>
-              <button class="ghost" id="recalc" type="button">Auto-calc total</button>
-              <button class="ghost" id="locate" type="button">Use my location</button>
-            </div>
-            <p class="note">Prefill pulls data from a log to speed up new entries. It does not edit existing records.</p>
-          </form>
+      <section class="panel dashboard-controls">
+        <div class="actions" style="justify-content: space-between; width: 100%;">
+          <div>
+            <h2>Insights</h2>
+            <p class="note">Summary cards are based on selected period.</p>
+          </div>
+          <div class="field" style="min-width: 220px; margin: 0;">
+            <label for="period-select">Period</label>
+            <select id="period-select">
+              <option value="all" selected>All time</option>
+              <option value="month">This month</option>
+              <option value="year">This year</option>
+            </select>
+          </div>
         </div>
+      </section>
 
-        <div class="panel">
+      <section class="summary-grid" id="summary-grid" style="margin-top: 16px;">
+        <article class="summary-card"><small>Total Fuel Expense</small><strong id="sum-fuel">—</strong></article>
+        <article class="summary-card"><small>Total Service Expense</small><strong id="sum-service">—</strong></article>
+        <article class="summary-card"><small>Other Charges Total</small><strong id="sum-other">—</strong></article>
+        <article class="summary-card"><small>Total Expense</small><strong id="sum-total">—</strong></article>
+        <article class="summary-card"><small>Latest Mileage</small><strong id="sum-mileage-latest">NA</strong></article>
+        <article class="summary-card"><small>Average Mileage</small><strong id="sum-mileage-avg">NA</strong></article>
+      </section>
+
+      <section class="layout" style="margin-top: 20px;">
+        <section class="panel">
           <div class="list-header">
             <div>
-              <h2>Fuel Logs</h2>
-              <p class="note">Sorted by most recent entry.</p>
+              <h2>Recent Activity</h2>
+              <p class="note">Last 8 entries across fuel, service, and other charges.</p>
             </div>
-            <div class="badge">Your entries</div>
           </div>
-          <div id="log-list" class="log-list"></div>
+          <div id="recent-activity" class="log-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Snapshot</h2>
+          <div class="stats">
+            <div class="stat">
+              <small>Fuel logs</small>
+              <strong id="count-fuel">0</strong>
+            </div>
+            <div class="stat">
+              <small>Service logs</small>
+              <strong id="count-service">0</strong>
+            </div>
+            <div class="stat">
+              <small>Other charges logs</small>
+              <strong id="count-other">0</strong>
+            </div>
+            <div class="stat">
+              <small>Last fuel meter bar</small>
+              <strong id="last-meter">NA</strong>
+            </div>
+          </div>
+          <div class="actions" style="margin-top: 16px;">
+            <a class="ghost" href="analytics.html">Open full analytics</a>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel" style="margin-top: 20px;">
+        <h2>Dashboard Analytics</h2>
+        <p class="note">Quick trend view for expense and mileage.</p>
+        <div class="trend-grid" style="margin-top: 10px;">
+          <div>
+            <h3>Expense Trend (Last 6 Months)</h3>
+            <div id="dash-expense-trend" class="trend-chart"></div>
+          </div>
+          <div>
+            <h3>Mileage Trend (Last 6 Months)</h3>
+            <div id="dash-mileage-trend" class="trend-chart"></div>
+          </div>
         </div>
       </section>
     </main>
   </div>
 
   <script src="native_shell.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
-    import {
-      initializeAuth,
-      onAuthStateChanged,
-      signOut,
-      indexedDBLocalPersistence,
-      browserLocalPersistence,
-      browserSessionPersistence
-    } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      addDoc,
-      getDocs,
-      serverTimestamp,
-      query,
-      Timestamp,
-      where,
-      doc,
-      getDoc
-    } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAcURt5oESeWiwGSeC7wURpiXU5EzoVrsU",
-      authDomain: "fueltrackerapp-39888.firebaseapp.com",
-      projectId: "fueltrackerapp-39888",
-      storageBucket: "fueltrackerapp-39888.firebasestorage.app",
-      messagingSenderId: "117648756158",
-      appId: "1:117648756158:web:cfbbaafa805448b7843def"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = initializeAuth(app, {
-      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
-    });
-    const db = getFirestore(app);
-
-    const money = (value) =>
-      new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value || 0);
-
-    let currentUser = null;
-    let currentProfile = null;
-
-    const setSummary = (entries) => {
-      const totalLiters = entries.reduce((sum, e) => sum + (e.fuel_volume || 0), 0);
-      const totalSpend = entries.reduce((sum, e) => sum + (e.fuel_total_cost || 0), 0);
-      const avgPrice = entries.length ? totalSpend / Math.max(totalLiters, 1) : 0;
-      const lastOdo = entries.length ? entries[0].odometer_reading : 0;
-
-      document.getElementById("stat-volume").textContent = `${totalLiters.toFixed(1)} L`;
-      document.getElementById("stat-spend").textContent = money(totalSpend);
-      document.getElementById("stat-price").textContent = money(avgPrice);
-      document.getElementById("stat-odo").textContent = lastOdo ? `${lastOdo.toFixed(0)} km` : "—";
-      document.getElementById("stat-count").textContent = `${entries.length}`;
-    };
-
-    async function fetchLogs() {
-      if (!currentUser) return;
-      let docs = [];
-      try {
-        // Avoid index-dependent ordering; sort client-side.
-        const q = query(collection(db, "fuel_logs"), where("uid", "==", currentUser.uid));
-        const querySnapshot = await getDocs(q);
-        docs = querySnapshot.docs;
-      } catch (err) {
-        console.error("User log query failed, falling back to client filtering.", err);
-        const allSnapshot = await getDocs(collection(db, "fuel_logs"));
-        docs = allSnapshot.docs.filter((d) => d.data()?.uid === currentUser.uid);
-      }
-
-      const list = document.getElementById("log-list");
-      list.innerHTML = "";
-      const entries = docs
-        .map((d) => d.data())
-        .sort((a, b) => {
-          const aMillis = a?.date?.seconds ? a.date.seconds * 1000 : 0;
-          const bMillis = b?.date?.seconds ? b.date.seconds * 1000 : 0;
-          return bMillis - aMillis;
-        });
-
-      entries.forEach((d) => {
-        const div = document.createElement("div");
-        div.className = "entry";
-        const date = d.date?.seconds ? new Date(d.date.seconds * 1000) : null;
-        div.innerHTML = `
-          <h3>${d.fuel_type || "Fuel"} · ${d.location || "Location"}</h3>
-          <div class="entry-grid">
-            <span><strong>Date</strong> ${date ? date.toLocaleString() : "—"}</span>
-            <span><strong>Odometer</strong> ${(d.odometer_reading ?? "—")} km</span>
-            <span><strong>Volume</strong> ${(d.fuel_volume ?? "—")} L</span>
-            <span><strong>Price</strong> ${money(d.fuel_price)}</span>
-            <span><strong>Total</strong> ${money(d.fuel_total_cost)}</span>
-            <span><strong>Notes</strong> ${d.notes || "—"}</span>
-          </div>
-          <button type="button" class="edit-btn" data-entry='${JSON.stringify(d).replace(/'/g, "&apos;") }'>Prefill</button>
-        `;
-        list.appendChild(div);
-      });
-
-      if (!entries.length) {
-        list.innerHTML = `<div class="empty-state">No logs yet. Add your first fuel entry to see analytics and history here.</div>`;
-      }
-
-      setSummary(entries);
-    }
-
-    function prefillForm(data) {
-      for (const key in data) {
-        const input = document.querySelector(`[name='${key}']`);
-        if (input) input.value = data[key];
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function getLocation() {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition((pos) => {
-          document.querySelector("[name='location']").value = `Lat ${pos.coords.latitude.toFixed(5)}, Lon ${pos.coords.longitude.toFixed(5)}`;
-        });
-      }
-    }
-
-    const loadProfile = async () => {
-      const profileRef = doc(db, "users", currentUser.uid);
-      const snap = await getDoc(profileRef);
-      if (snap.exists()) {
-        currentProfile = snap.data();
-        if (currentProfile.status === "restricted") {
-          await signOut(auth);
-          window.location.href = "user_auth.html?restricted=1";
-          return;
-        }
-        const displayName = `${currentProfile.first_name || ""} ${currentProfile.last_name || ""}`.trim();
-        document.getElementById("user-name").textContent = displayName || currentUser.email || "User";
-      } else {
-        document.getElementById("user-name").textContent = currentUser.email || "User";
-      }
-    };
-
-    window.addEventListener("DOMContentLoaded", () => {
-      const drawer = document.querySelector(".drawer");
-      document.querySelector(".menu-btn").addEventListener("click", () => drawer.classList.add("active"));
-      document.querySelector(".drawer-backdrop").addEventListener("click", () => drawer.classList.remove("active"));
-
-      const userMenuBtn = document.getElementById("user-menu-btn");
-      const userMenu = document.getElementById("user-menu");
-      userMenuBtn.addEventListener("click", () => userMenu.classList.toggle("active"));
-      document.addEventListener("click", (e) => {
-        if (!userMenu.contains(e.target) && !userMenuBtn.contains(e.target)) {
-          userMenu.classList.remove("active");
-        }
-      });
-
-      document.querySelectorAll("[data-scroll]").forEach(link => {
-        link.addEventListener("click", (e) => {
-          e.preventDefault();
-          document.querySelector(link.getAttribute("data-scroll")).scrollIntoView({ behavior: "smooth" });
-          drawer.classList.remove("active");
-        });
-      });
-
-      const totalInput = document.querySelector("[name='fuel_total_cost']");
-      let manualTotal = false;
-      totalInput.addEventListener("input", () => { manualTotal = true; });
-      const recalcTotal = () => {
-        const vol = parseFloat(document.querySelector("[name='fuel_volume']").value || 0);
-        const price = parseFloat(document.querySelector("[name='fuel_price']").value || 0);
-        if (!manualTotal && vol && price) {
-          totalInput.value = (vol * price).toFixed(2);
-        }
-      };
-
-      document.querySelector("[name='fuel_volume']").addEventListener("input", recalcTotal);
-      document.querySelector("[name='fuel_price']").addEventListener("input", recalcTotal);
-      document.getElementById("recalc").addEventListener("click", () => {
-        manualTotal = false;
-        recalcTotal();
-      });
-
-      document.getElementById("locate").addEventListener("click", getLocation);
-
-      document.getElementById("fuel-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!currentUser) return;
-        const data = Object.fromEntries(new FormData(e.target).entries());
-        const customDate = data.date_local ? new Date(data.date_local) : null;
-        data.date = customDate ? Timestamp.fromDate(customDate) : serverTimestamp();
-        delete data.date_local;
-        data.odometer_reading = parseFloat(data.odometer_reading);
-        data.fuel_volume = parseFloat(data.fuel_volume);
-        data.fuel_price = parseFloat(data.fuel_price);
-        data.fuel_total_cost = parseFloat(data.fuel_total_cost);
-        data.uid = currentUser.uid;
-        data.user_email = currentUser.email || "";
-        data.user_name = document.getElementById("user-name").textContent || "";
-        try {
-          await addDoc(collection(db, "fuel_logs"), data);
-          alert("Fuel log added successfully!");
-          e.target.reset();
-          manualTotal = false;
-          fetchLogs();
-        } catch (err) {
-          alert("Error: " + err.message);
-        }
-      });
-
-      document.getElementById("log-list").addEventListener("click", (e) => {
-        if (e.target.matches(".edit-btn")) {
-          const data = JSON.parse(e.target.getAttribute("data-entry"));
-          prefillForm(data);
-        }
-      });
-
-      document.getElementById("edit-profile").addEventListener("click", () => {
-        window.location.href = "profile.html";
-      });
-
-      document.getElementById("logout").addEventListener("click", async () => {
-        await signOut(auth);
-        window.location.href = "user_auth.html";
-      });
-
-      onAuthStateChanged(auth, async (user) => {
-        if (!user) {
-          window.location.href = "user_auth.html";
-          return;
-        }
-        currentUser = user;
-        await loadProfile();
-        getLocation();
-        fetchLogs();
-      });
-    });
-  </script>
+  <script type="module" src="dashboard.js"></script>
 </body>
 </html>
-
-
-

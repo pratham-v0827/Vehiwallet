@@ -256,6 +256,10 @@ textarea { resize: vertical; min-height: 90px; }
   align-items: center;
 }
 
+.actions a {
+  text-decoration: none;
+}
+
 button {
   border: none;
   border-radius: 999px;
@@ -274,6 +278,25 @@ button {
   background: #fff;
   color: var(--ink);
   border: 1px solid var(--stroke);
+}
+
+a.primary, a.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-weight: 600;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  border: 1px solid transparent;
+  min-height: 42px;
+}
+
+a.ghost {
+  border-color: var(--stroke);
 }
 
 .inline { display: inline-flex; align-items: center; gap: 8px; }
@@ -351,6 +374,84 @@ button {
 .note {
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.location-hint {
+  display: block;
+  min-height: 1.1rem;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #2f7a3f;
+}
+
+.location-hint.warning {
+  color: #b3261e;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.summary-card {
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+
+.summary-card small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.summary-card strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.2rem;
+}
+
+.dashboard-controls {
+  padding-bottom: 14px;
+}
+
+.dashboard-controls h2 {
+  margin-bottom: 6px;
+}
+
+.trend-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.trend-chart {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.trend-row {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.trend-bar-wrap {
+  height: 10px;
+  border-radius: 999px;
+  background: #edf1ef;
+  overflow: hidden;
+}
+
+.trend-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand), #2ca29d);
 }
 
 .table {
@@ -570,6 +671,7 @@ button {
 @media (max-width: 760px) {
   main { padding: 20px 12px 40px; }
   .row { grid-template-columns: 1fr; }
+  .trend-grid { grid-template-columns: 1fr; }
   .nav-links, .nav-cta { display: none; }
   .menu-btn { display: inline-flex; }
   .login-card { width: 100%; }
