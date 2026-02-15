@@ -1,0 +1,145 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet | Fuel Fill</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <img class="brand-logo" src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet logo" />
+          <span>Vehiwallet</span>
+        </div>
+        <nav class="nav-links">
+          <a href="web_page.html">Dashboard</a>
+          <a href="fuel.html">Fuel Fill</a>
+          <a href="service.html">Service</a>
+          <a href="other_charges.html">Other Charges</a>
+          <a href="analytics.html">Analytics</a>
+          <a href="profile.html#settings">Settings</a>
+        </nav>
+        <div class="user-menu">
+          <button class="menu-trigger" id="user-menu-btn" type="button">
+            <span id="user-name">Account</span>
+            <span class="pill" id="user-role">User</span>
+          </button>
+          <div class="menu-list" id="user-menu">
+            <button type="button" id="edit-profile">Edit profile</button>
+            <button type="button" id="open-settings">Settings</button>
+            <button type="button" id="logout">Logout</button>
+          </div>
+        </div>
+        <button class="menu-btn" type="button" aria-label="Open menu">&#9776;</button>
+      </div>
+    </header>
+
+    <div class="drawer">
+      <div class="drawer-backdrop" aria-hidden="true"></div>
+      <div class="drawer-panel">
+        <strong>Navigate</strong>
+        <a href="web_page.html">Dashboard</a>
+        <a href="fuel.html">Fuel Fill</a>
+        <a href="service.html">Service</a>
+        <a href="other_charges.html">Other Charges</a>
+        <a href="analytics.html">Analytics</a>
+          <a href="profile.html#settings">Settings</a>
+      </div>
+    </div>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Fuel Fill-Up</h1>
+          <p>Capture each refill with odometer and location, then track your mileage method consistently.</p>
+        </div>
+      </section>
+
+      <section class="layout" style="margin-top: 8px;">
+        <div class="panel">
+          <h2>Add Fuel Entry</h2>
+          <p class="note" id="mileage-mode-note">Mileage mode: Loading…</p>
+          <form id="fuel-form">
+            <div class="row">
+              <div class="field">
+                <label for="odometer_reading">Odometer Reading (km)</label>
+                <input id="odometer_reading" name="odometer_reading" required type="number" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="fuel_volume">Fuel Volume (L)</label>
+                <input id="fuel_volume" name="fuel_volume" required type="number" step="0.1" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="fuel_price">Fuel Price (INR / L)</label>
+                <input id="fuel_price" name="fuel_price" required type="number" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="fuel_total_cost">Total Cost (INR)</label>
+                <input id="fuel_total_cost" name="fuel_total_cost" required type="number" step="0.1" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label for="fuel_type_log">Fuel Type</label>
+                <input id="fuel_type_log" name="fuel_type" placeholder="Petrol / Diesel" required />
+              </div>
+              <div class="field">
+                <label for="date_local">Date & Time</label>
+                <input id="date_local" name="date_local" type="datetime-local" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="field">
+                <label class="inline"><input id="full_tank" name="full_tank" type="checkbox" /> Full Tank</label>
+              </div>
+              <div class="field" id="meter-level-field">
+                <label for="meter_level">Fuel meter before filling</label>
+                <input id="meter_level" name="meter_level" type="number" min="0" max="12" step="1" placeholder="e.g. 1" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="location">Location</label>
+              <input id="location" name="location" placeholder="Nearest petrol pump" required />
+              <small id="location-hint" class="location-hint" aria-live="polite"></small>
+            </div>
+            <div class="field">
+              <label for="notes">Notes</label>
+              <textarea id="notes" name="notes" placeholder="Payment method, station name, or observations"></textarea>
+            </div>
+            <div class="actions">
+              <button class="primary" type="submit">Save Entry</button>
+              <button class="ghost" id="recalc" type="button">Auto-calc total</button>
+              <button class="ghost" id="locate" type="button">Use my location</button>
+            </div>
+            <p class="note" id="mileage-note">Mileage: NA</p>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="list-header">
+            <div>
+              <h2>Fuel Logs</h2>
+              <p class="note">Most recent entries first.</p>
+            </div>
+          </div>
+          <div id="log-list" class="log-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="fuel.js"></script>
+</body>
+</html>
+
+
+
