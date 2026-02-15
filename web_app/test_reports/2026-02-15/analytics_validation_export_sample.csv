@@ -1,0 +1,55 @@
+section,type,timestamp,amount,odometer,mileage,details
+entries,fuel,2025-08-19T10:50:07.785000+00:00,2071.47,81332.3,18.709,"IndianOil, QA Route"
+entries,fuel,2025-08-21T10:50:07.785000+00:00,2044.39,81464.9,,"Shell, Sanjay Nagar"
+entries,fuel,2025-08-28T10:50:07.785000+00:00,3485.53,81757.0,,"Bharat Petrol, Hebbal"
+entries,fuel,2025-09-11T10:50:07.785000+00:00,2815.91,81871.3,,"Shell, Sanjay Nagar"
+entries,fuel,2025-09-13T10:50:07.785000+00:00,1731.42,82048.2,16.72,"IndianOil, QA Route"
+entries,fuel,2025-09-18T10:50:07.785000+00:00,2626.76,82444.2,,"HP, Yeshwanthpur"
+entries,fuel,2025-10-02T10:50:07.785000+00:00,2892.15,82848.2,,"Bharat Petrol, Hebbal"
+entries,fuel,2025-10-05T10:50:07.785000+00:00,1784.78,83081.6,,"IndianOil, QA Route"
+entries,fuel,2025-10-09T10:50:07.785000+00:00,2799.74,83280.4,,"IndianOil, Malleshwaram"
+entries,fuel,2025-10-16T10:50:07.785000+00:00,3169.59,83611.3,,"Bharat Petrol, Hebbal"
+entries,fuel,2025-10-16T10:50:07.785000+00:00,1322.16,83959.1,20.348,"IndianOil, QA Route"
+entries,fuel,2025-10-17T10:50:07.785000+00:00,1854.83,84200.5,,"IndianOil, QA Route"
+entries,fuel,2025-10-17T10:50:07.785000+00:00,1521.11,84435.2,,"IndianOil, QA Route"
+entries,fuel,2025-10-22T10:50:07.785000+00:00,1939.34,84743.7,,"IndianOil, QA Route"
+entries,fuel,2025-10-23T10:50:07.785000+00:00,1114.17,85020.4,,"IndianOil, QA Route"
+entries,fuel,2025-10-24T10:50:07.785000+00:00,1946.75,85177.7,,"IndianOil, QA Route"
+entries,fuel,2025-10-26T10:50:07.785000+00:00,1896.97,85313.6,21.101,"IndianOil, QA Route"
+entries,fuel,2025-10-30T10:50:07.785000+00:00,3014.67,85448.1,,"HP, Yeshwanthpur"
+entries,fuel,2025-11-13T10:50:07.785000+00:00,2636.37,85843.6,,"Bharat Petrol, Hebbal"
+entries,fuel,2025-11-14T10:50:07.785000+00:00,1673.35,86255.7,,"IndianOil, QA Route"
+entries,fuel,2025-11-17T10:50:07.785000+00:00,1179.3,86413.8,,"IndianOil, QA Route"
+entries,fuel,2025-11-23T10:50:07.785000+00:00,1721.25,86625.1,,"IndianOil, QA Route"
+entries,fuel,2025-11-27T10:50:07.785000+00:00,2000.28,86916.9,20.644,"Bharat Petrol, Hebbal"
+entries,fuel,2025-12-05T10:50:07.785000+00:00,1264.98,87263.5,16.517,"IndianOil, QA Route"
+entries,fuel,2025-12-11T10:50:07.785000+00:00,3383.3,87575.0,,"IndianOil, Malleshwaram"
+entries,fuel,2025-12-18T10:50:07.785000+00:00,3611.52,87884.4,19.49,"Shell, Sanjay Nagar"
+entries,fuel,2025-12-20T10:50:07.785000+00:00,1798.66,88090.5,,"IndianOil, QA Route"
+entries,fuel,2025-12-23T10:50:07.785000+00:00,1272.0,88336.1,,"IndianOil, QA Route"
+entries,fuel,2025-12-25T10:50:07.785000+00:00,3419.16,88741.7,,"HP, Yeshwanthpur"
+entries,fuel,2026-01-01T10:50:07.785000+00:00,2709.04,88925.7,,"IndianOil, Malleshwaram"
+entries,fuel,2026-01-05T10:50:07.785000+00:00,1106.3,89111.5,,"IndianOil, QA Route"
+entries,fuel,2026-01-08T10:50:07.785000+00:00,2934.41,89508.1,,"IndianOil, Malleshwaram"
+entries,fuel,2026-01-10T10:50:07.785000+00:00,1680.94,89654.0,,"IndianOil, QA Route"
+entries,fuel,2026-01-11T10:50:07.785000+00:00,1268.39,89953.9,,"IndianOil, QA Route"
+entries,fuel,2026-01-15T10:50:07.785000+00:00,2247.78,90080.9,,"IndianOil, Malleshwaram"
+entries,fuel,2026-01-18T10:50:07.785000+00:00,1946.95,90397.4,,"IndianOil, QA Route"
+entries,fuel,2026-01-22T10:50:07.785000+00:00,3586.96,90711.4,,"Bharat Petrol, Hebbal"
+entries,fuel,2026-01-24T10:50:07.785000+00:00,1844.17,90875.8,21.187,"IndianOil, QA Route"
+entries,fuel,2026-02-05T10:50:07.785000+00:00,2451.95,90989.8,21.743,"HP, Yeshwanthpur"
+entries,fuel,2026-02-05T10:50:07.785000+00:00,1645.59,91142.3,19.379,"IndianOil, QA Route"
+entries,fuel,2026-02-07T10:50:07.785000+00:00,1324.45,91255.8,18.038,"IndianOil, QA Route"
+entries,fuel,2026-02-12T10:50:07.785000+00:00,2526.98,91519.7,,"Bharat Petrol, Hebbal"
+entries,service,2025-11-01T10:50:07.785000+00:00,2148.4,70601.8,,Bosch Service
+entries,service,2026-02-08T10:50:07.785000+00:00,13681.75,69404.3,,Speed Motors
+entries,service,2025-10-03T10:50:07.785000+00:00,3352.8,76275.9,,Quick Service Point
+entries,other,2025-08-20T10:50:07.785000+00:00,976.9,,,Tyre puncture
+entries,other,2025-09-23T10:50:07.785000+00:00,6729.9,,,Insurance
+entries,other,2025-11-30T10:50:07.785000+00:00,1305.33,,,Cleaning
+entries,other,2026-01-03T10:50:07.785000+00:00,9865.34,,,Insurance
+entries,other,2026-01-27T10:50:07.785000+00:00,1153.83,,,Toll
+entries,other,2025-12-20T10:50:07.785000+00:00,1097.27,,,Car Wash
+entries,other,2025-10-07T10:50:07.785000+00:00,1699.91,,,Toll
+entries,other,2025-11-12T10:50:07.785000+00:00,1067.74,,,Misc
+entries,other,2025-09-21T10:50:07.785000+00:00,824.43,,,Toll

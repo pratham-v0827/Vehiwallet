@@ -1,4 +1,4 @@
-﻿package com.pratha.vehiwallet.domain.model
+package com.pratha.vehiwallet.domain.model
 
 data class FuelLog(
     val id: String,
@@ -12,5 +12,9 @@ data class FuelLog(
     val fuelType: String,
     val location: String,
     val notes: String,
+    val fullTank: Boolean,
+    val meterLevel: Int?,
+    val mileageMethod: String,
+    val mileageValue: Double?,
     val dateMillis: Long
 )

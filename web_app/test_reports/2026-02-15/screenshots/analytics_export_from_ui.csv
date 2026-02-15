@@ -1,0 +1,13 @@
+metric,value
+total_expense,0.00
+fuel_expense,0.00
+service_expense,0.00
+other_expense,0.00
+avg_monthly_expense,0.00
+avg_mileage,NA
+cost_per_km,NA
+total_distance_km,0.00
+fuel_fills,0
+service_count,0
+
+section,type,timestamp,amount,odometer,mileage,details

@@ -157,6 +157,16 @@ service cloud.firestore {
       allow create: if isAdmin() || isOwnerCreate();
       allow read, update, delete: if isAdmin() || isOwner();
     }
+
+    match /service_logs/{logId} {
+      allow create: if isAdmin() || isOwnerCreate();
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+
+    match /other_charges/{logId} {
+      allow create: if isAdmin() || isOwnerCreate();
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
   }
 }
 ```

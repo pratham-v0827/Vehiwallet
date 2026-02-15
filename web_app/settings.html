@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet | Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <img class="brand-logo" src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet logo" />
+          <span>Vehiwallet</span>
+        </div>
+        <div class="actions">
+          <a class="muted-link" href="web_page.html">Back to dashboard</a>
+          <a class="muted-link" href="analytics.html">Analytics</a>
+          <a class="muted-link" href="profile.html">Profile</a>
+          <button class="ghost" id="logout" type="button">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <h1>Settings</h1>
+          <p>Manage mileage calculation and UI behavior in one place.</p>
+        </div>
+        <div class="hero-card">
+          <h2>Settings scope</h2>
+          <p class="note">Applied to your account across web pages.</p>
+          <span class="pill">Personalized</span>
+        </div>
+      </section>
+
+      <section class="panel" id="settings">
+        <h2>UI/UX Settings</h2>
+        <form id="settings-form">
+          <div class="field inline">
+            <input id="ui_fixed_topbar" name="ui_fixed_topbar" type="checkbox" checked />
+            <label for="ui_fixed_topbar">Keep top bar fixed while scrolling</label>
+          </div>
+          <div class="field" style="margin-top: 10px;">
+            <label for="ui_fillups_display_limit">Previous fill-ups to show</label>
+            <select id="ui_fillups_display_limit" name="ui_fillups_display_limit">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="30">30</option>
+              <option value="50">50 (max)</option>
+            </select>
+            <p class="note">Used in dashboard recent entries and fuel fill history.</p>
+          </div>
+
+          <h2 style="margin-top: 20px;">Mileage Settings</h2>
+          <div class="field">
+            <label for="mileage_method">Mileage Calculation Method</label>
+            <select id="mileage_method" name="mileage_method" required>
+              <option value="full_tank">Option 1 (Default): Full Tank</option>
+              <option value="gauge">Option 2: Fuel Meter Gauging</option>
+            </select>
+          </div>
+          <div class="field inline" id="gauge-trigger-enable-wrap">
+            <input id="gauge_trigger_enabled" name="gauge_trigger_enabled" type="checkbox" checked />
+            <label for="gauge_trigger_enabled">Calculate mileage when fuel bar equals trigger</label>
+          </div>
+          <div class="field" id="fuel-gauge-trigger-field">
+            <label for="fuel_gauge_trigger">Fuel gauge trigger (bar)</label>
+            <select id="fuel_gauge_trigger" name="fuel_gauge_trigger">
+              <option value="1">1 bar</option>
+              <option value="2">2 bars</option>
+              <option value="3">3 bars</option>
+              <option value="4">4 bars</option>
+              <option value="5">5 bars</option>
+              <option value="6">6 bars</option>
+              <option value="7">7 bars</option>
+              <option value="8">8 bars</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Save settings</button>
+          </div>
+          <p class="note">Full Tank: mileage calculated only on full tank entries. Fuel Meter Gauging: mileage calculated when selected trigger bar matches.</p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

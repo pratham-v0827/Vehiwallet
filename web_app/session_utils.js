@@ -5,6 +5,11 @@ import { auth, db, ADMIN_UID } from "./firebase_client.js";
 export const money = (value) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value || 0);
 
+function applyUiSettings(profile) {
+  const fixedTopbarEnabled = profile?.ui_fixed_topbar !== false;
+  document.body.classList.toggle("fixed-topbar", fixedTopbarEnabled);
+}
+
 export function bindShellMenu() {
   const drawer = document.querySelector(".drawer");
   const menuBtn = document.querySelector(".menu-btn");
@@ -39,7 +44,7 @@ export function bindProfileAndLogout() {
 
   if (settingsBtn) {
     settingsBtn.addEventListener("click", () => {
-      window.location.href = "profile.html#settings";
+      window.location.href = "settings.html";
     });
   }
 
@@ -76,11 +81,15 @@ export function requireUser(onReady) {
       const displayName = `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim() || user.email || "User";
       const userName = document.getElementById("user-name");
       if (userName) userName.textContent = displayName;
+      applyUiSettings(profile);
 
       onReady({ user, profile });
     } catch {
+      applyUiSettings(null);
       onReady({ user, profile: null });
     }
   });
 }
+
+
 

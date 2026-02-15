@@ -16,11 +16,21 @@ const countService = document.getElementById("count-service");
 const countOther = document.getElementById("count-other");
 const lastMeter = document.getElementById("last-meter");
 const recentActivity = document.getElementById("recent-activity");
+const recentActivityNote = document.getElementById("recent-activity-note");
 const periodSelect = document.getElementById("period-select");
 const dashExpenseTrend = document.getElementById("dash-expense-trend");
 const dashMileageTrend = document.getElementById("dash-mileage-trend");
 
 let state = { fuelLogs: [], serviceLogs: [], otherLogs: [] };
+let uiFillupsDisplayLimit = 20;
+
+const clampFillupsLimit = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 20;
+  if (n < 10) return 10;
+  if (n > 50) return 50;
+  return [10, 20, 30, 50].includes(n) ? n : 20;
+};
 
 const toEpoch = (value) => {
   if (!value) return 0;
@@ -93,11 +103,16 @@ function render() {
   const latestMeter = sortedFuel.find((x) => Number.isFinite(Number(x.meter_level)));
   lastMeter.textContent = latestMeter ? String(Number(latestMeter.meter_level)) : "NA";
 
+  const limit = clampFillupsLimit(uiFillupsDisplayLimit);
+  if (recentActivityNote) {
+    recentActivityNote.textContent = `Last ${limit} entries across fuel, service, and other charges.`;
+  }
+
   const combined = [
     ...fuel.map((d) => ({ type: "fuel", data: d, t: toMillis(d) })),
     ...service.map((d) => ({ type: "service", data: d, t: toMillis(d) })),
     ...other.map((d) => ({ type: "other", data: d, t: toMillis(d) }))
-  ].sort((a, b) => b.t - a.t).slice(0, 8);
+  ].sort((a, b) => b.t - a.t).slice(0, limit);
 
   recentActivity.innerHTML = "";
   if (!combined.length) {
@@ -224,7 +239,8 @@ async function loadSummary(uid) {
 
 periodSelect.addEventListener("change", render);
 
-requireUser(async ({ user }) => {
+requireUser(async ({ user, profile }) => {
+  uiFillupsDisplayLimit = clampFillupsLimit(profile?.ui_fillups_display_limit);
   try {
     await loadSummary(user.uid);
   } catch (err) {

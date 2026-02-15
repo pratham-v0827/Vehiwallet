@@ -10,6 +10,8 @@ Thumbs.db
 
 # Node
 node_modules/
+qa_tools/
+*.apk
 
 # Python
 __pycache__/

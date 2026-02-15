@@ -1,4 +1,4 @@
-﻿package com.pratha.vehiwallet.data.repository
+package com.pratha.vehiwallet.data.repository
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
@@ -8,6 +8,7 @@ import com.pratha.vehiwallet.domain.repository.UserRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.tasks.await
+import java.util.Locale
 
 @Singleton
 class FirestoreUserRepository @Inject constructor(
@@ -29,6 +30,9 @@ class FirestoreUserRepository @Inject constructor(
             "vehicle_model" to profile.vehicleModel,
             "fuel_type" to profile.fuelType,
             "registration_number" to profile.registrationNumber,
+            "mileage_method" to profile.mileageMethod,
+            "fuel_gauge_trigger" to profile.fuelGaugeTrigger,
+            "gauge_trigger_enabled" to profile.gaugeTriggerEnabled,
             "status" to profile.status,
             "updatedAt" to Timestamp.now()
         )
@@ -51,6 +55,8 @@ class FirestoreUserRepository @Inject constructor(
     }
 
     private fun com.google.firebase.firestore.DocumentSnapshot.toUserProfile(uid: String): UserProfile {
+        val method = (getString("mileage_method") ?: "full_tank").lowercase(Locale.ROOT).trim()
+        val normalizedMethod = if (method == "gauge") "gauge" else "full_tank"
         return UserProfile(
             uid = uid,
             firstName = getString("first_name").orEmpty(),
@@ -61,7 +67,19 @@ class FirestoreUserRepository @Inject constructor(
             vehicleModel = getString("vehicle_model").orEmpty(),
             fuelType = getString("fuel_type").orEmpty(),
             registrationNumber = getString("registration_number").orEmpty(),
+            mileageMethod = normalizedMethod,
+            fuelGaugeTrigger = getIntSafely("fuel_gauge_trigger") ?: 1,
+            gaugeTriggerEnabled = getBoolean("gauge_trigger_enabled") != false,
             status = getString("status") ?: "active"
         )
+    }
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.getIntSafely(field: String): Int? {
+        val value = get(field) ?: return null
+        return when (value) {
+            is Number -> value.toInt()
+            is String -> value.toIntOrNull()
+            else -> null
+        }
     }
 }
