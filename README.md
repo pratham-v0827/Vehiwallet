@@ -7,6 +7,7 @@ Vehiwallet is a vehicle expense tracker for recording fuel, service, and other v
 - GitHub: https://github.com/pratham-v0827/Vehiwallet
 - Default branch: `main`
 - Change history: [`update_log.md`](update_log.md)
+- APK release workspace: `apk_release/` (APK binaries ignored; release README tracked)
 
 ## Product capabilities
 
@@ -114,6 +115,10 @@ The native debug APK is produced at:
 ```text
 mobile_android_app/android/nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
 ```
+
+Versioned release copies are kept locally in `apk_release/` using the format `vehiwallet_apk_<version>.apk`, for example `vehiwallet_apk_1.0.0.apk`. APK binaries are intentionally ignored by Git; the release notes and version history remain tracked in `apk_release/README.md` and `update_log.md`.
+
+For the next release, increment both `versionName` and `versionCode` in `mobile_android_app/android/nativeapp/build.gradle`, build the APK, copy it to `apk_release/vehiwallet_apk_<new-version>.apk`, and update both release logs before committing.
 
 The Capacitor wrapper APK, when built, is produced at:
 

@@ -12,6 +12,8 @@ Thumbs.db
 node_modules/
 qa_tools/
 *.apk
+apk_release/*
+!apk_release/README.md
 mobile_android_app/web_app/
 
 # Python

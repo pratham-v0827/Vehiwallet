@@ -2,6 +2,36 @@
 
 This file records committed and pushed changes. Update it before every commit or push with the date, commit scope, verification performed, and any known limitations. Entries must describe what actually happened; do not mark a check as passed unless it was run successfully.
 
+APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
+
+## 2026-09-14 — APK release workspace and version 1.0.0
+
+### Change
+
+- Created the local `apk_release/` workspace for versioned APK artifacts.
+- Added `apk_release/README.md` with semantic versioning, Android version-code, build, verification, and commit/push rules.
+- Set the native Android app to version `1.0.0` with version code `100`.
+- Built and stored `vehiwallet_apk_1.0.0.apk` in the ignored release workspace.
+
+### Fixes and included product work
+
+- Fuel history now supports search, station/date filtering, editing, deletion, and dependent mileage recalculation.
+- Fuel volume, price per litre, and total cost synchronize deterministically while editing.
+- Required fuel fields validate safely, including fuel levels and legacy records.
+- Mobile and web screens use the shared professional visual direction from the previous overhaul.
+
+### Verification
+
+- Native fuel engine tests passed.
+- Android debug APK build passed.
+- APK file existence and non-zero size verified.
+- Device/emulator launch was not performed because no emulator/device was available.
+
+### Commit
+
+- Commit: `d1b668c` — `release: version APK workspace at 1.0.0`
+- Push status: pending; the release commit is ready to push.
+
 ## 2026-09-14 — Documentation and repository workflow
 
 ### Change
