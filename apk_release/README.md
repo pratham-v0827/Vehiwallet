@@ -4,13 +4,13 @@ This folder is the local release workspace for versioned Vehiwallet APKs.
 
 ## Current release
 
-- Version: `1.0.0`
-- File: `vehiwallet_apk_1.0.0.apk`
+- Version: `1.1.0`
+- File: `vehiwallet_apk_1.1.0.apk`
 - Variant: native Android debug APK
 - Source build module: `mobile_android_app/android/nativeapp`
 - Package: `com.pratha.vehiwallet`
 - Build command: `:nativeapp:assembleDebug`
-- Verified size: `31,873,828` bytes (built 2026-09-14)
+- Verified size: `31,873,832` bytes (built 2026-09-14)
 
 APK binaries in this folder are ignored by Git so the repository does not grow with generated build artifacts. This README remains tracked so the release convention and current version are visible to every contributor.
 
@@ -35,6 +35,11 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 - [ ] Review the diff and push the commit without force-pushing.
 
 ## Release history
+
+### 1.1.0
+
+- Mobile UI/UX surgery: neutral backgrounds, compact dashboard, discrete 0–8 fuel-level selector, compact history controls, and edit-mode station preservation.
+- Removed active Fuel Level After and redundant location action buttons while preserving legacy data fields.
 
 ### 1.0.0
 

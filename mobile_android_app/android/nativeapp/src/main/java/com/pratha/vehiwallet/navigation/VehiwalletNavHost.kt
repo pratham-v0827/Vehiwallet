@@ -49,6 +49,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -66,6 +67,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.rememberCoroutineScope
@@ -304,7 +306,7 @@ private fun AuthScreen(onSuccess: (AuthSuccessRoute) -> Unit, viewModel: AuthVie
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Color(0xFFF7F2EC))
+                .background(Color(0xFFF7F8FA))
                 .verticalScroll(rememberScrollState())
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -461,7 +463,7 @@ private fun DashboardScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF3ECE4), Color(0xFFF7F2EC), Color(0xFFF6F8F9))))
+                .background(Color(0xFFF7F8FA))
                 .pullRefresh(pullRefreshState)
         ) {
         Column(
@@ -471,20 +473,6 @@ private fun DashboardScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            ElevatedCard(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF0F6E6A)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text("Expense dashboard", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("Track fuel, service, and other costs with live mileage insights. Pull down to refresh.", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE9FFFD))
-                }
-            }
-
             if (state.isLoading) {
                 DashboardSkeleton()
             } else {
@@ -616,7 +604,7 @@ private fun AnalyticsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, vi
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF4EEE7), Color(0xFFF7F2EC))))
+                .background(Color(0xFFF7F8FA))
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -689,7 +677,9 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
     var selectedStation by rememberSaveable { mutableStateOf("All Stations") }
     var historyFromDate by rememberSaveable { mutableStateOf<Long?>(null) }
     var historyToDate by rememberSaveable { mutableStateOf<Long?>(null) }
-    var stationFilterExpanded by remember { mutableStateOf(false) }
+    var filterSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var historySort by rememberSaveable { mutableStateOf("Newest first") }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
     val shortDateFormat = remember { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()) }
 
     fun pickDate(initialMillis: Long, onSelected: (Long) -> Unit) {
@@ -808,8 +798,8 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (state.location.isBlank()) {
+    LaunchedEffect(Unit, state.editingFuelLogId) {
+        if (state.editingFuelLogId == null && state.location.isBlank()) {
             requestAndMapLocation()
         }
     }
@@ -819,7 +809,7 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
             .distinct()
             .sorted()
     }
-    val filteredFuelLogs = remember(state.fuelLogs, historySearchQuery, selectedStation, historyFromDate, historyToDate) {
+    val filteredFuelLogs = remember(state.fuelLogs, historySearchQuery, selectedStation, historyFromDate, historyToDate, historySort) {
         state.fuelLogs.filter { log ->
             val stationLabel = log.stationName.ifBlank { log.location }
             val matchesStation = selectedStation == "All Stations" || stationLabel == selectedStation
@@ -836,7 +826,14 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
             ).joinToString(" ").lowercase(Locale.getDefault())
             val matchesSearch = historySearchQuery.isBlank() || searchBlob.contains(historySearchQuery.trim().lowercase(Locale.getDefault()))
             matchesStation && matchesFrom && matchesTo && matchesSearch
-        }.sortedByDescending { it.dateMillis }
+        }.let { logs ->
+            when (historySort) {
+                "Oldest first" -> logs.sortedBy { it.dateMillis }
+                "Highest cost" -> logs.sortedByDescending { it.fuelTotalCost }
+                "Highest mileage" -> logs.sortedByDescending { it.mileageValue ?: -1.0 }
+                else -> logs.sortedByDescending { it.dateMillis }
+            }
+        }
     }
 
     Scaffold(
@@ -847,7 +844,7 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF4EEE7), Color(0xFFF7F2EC))))
+                .background(Color(0xFFF7F8FA))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -945,17 +942,6 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
                                         }
                                     }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedButton(onClick = { requestAndMapLocation() }, modifier = Modifier.weight(1f)) { Text("Auto Locate") }
-                                    OutlinedButton(
-                                        onClick = {
-                                            val query = if (state.location.isBlank()) "nearest petrol pump" else state.location
-                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${URLEncoder.encode(query, "UTF-8")}"))
-                                            context.startActivity(intent)
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("Pin / Search Map") }
-                                }
                                 if (autoLocating) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -969,20 +955,18 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
-                                OutlinedTextField(
-                                    state.meterLevel,
-                                    viewModel::onMeterLevelChanged,
-                                    label = { Text("Fuel Level Before Refuelling *") },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                                )
-                                OutlinedTextField(
-                                    state.meterLevelAfter,
-                                    viewModel::onMeterLevelAfterChanged,
-                                    label = { Text("Fuel Level After Refuelling *") },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                                )
+                                Text("Fuel Level Before Refuelling *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                                Text("Select the gauge level before filling: ${state.meterLevel.ifBlank { "—" }} / 8", style = MaterialTheme.typography.bodySmall, color = Color(0xFF4F5B62))
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                                    (0..8).forEach { level ->
+                                        FilterChip(
+                                            selected = state.meterLevel == level.toString(),
+                                            onClick = { viewModel.onMeterLevelChanged(level.toString()) },
+                                            label = { Text(level.toString()) },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                                 OutlinedTextField(state.notes, viewModel::onNotesChanged, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Switch(checked = state.fullTank, onCheckedChange = viewModel::onFullTankChanged)
@@ -1020,57 +1004,27 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Search and filter fuel logs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Fuel history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         OutlinedTextField(
                             value = historySearchQuery,
                             onValueChange = { historySearchQuery = it },
-                            label = { Text("Search station, date, notes, odometer") },
+                            label = { Text("Search station, date, notes or odometer") },
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Box {
-                            OutlinedButton(onClick = { stationFilterExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Fuel Station: $selectedStation")
-                            }
-                            DropdownMenu(
-                                expanded = stationFilterExpanded,
-                                onDismissRequest = { stationFilterExpanded = false },
-                                modifier = Modifier.fillMaxWidth(0.92f).background(Color.White)
-                            ) {
-                                stationOptions.forEach { station ->
-                                    DropdownMenuItem(
-                                        text = { Text(station) },
-                                        onClick = {
-                                            selectedStation = station
-                                            stationFilterExpanded = false
-                                        }
-                                    )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { filterSheetOpen = true }, modifier = Modifier.weight(1f)) { Text("Filter") }
+                            Box(modifier = Modifier.weight(1f)) {
+                                OutlinedButton(onClick = { sortMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text("Sort") }
+                                DropdownMenu(expanded = sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
+                                    listOf("Newest first", "Oldest first", "Highest cost", "Highest mileage").forEach { option ->
+                                        DropdownMenuItem(text = { Text(option) }, onClick = { historySort = option; sortMenuExpanded = false })
+                                    }
                                 }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(
-                                onClick = { pickDate(historyFromDate ?: System.currentTimeMillis()) { historyFromDate = it } },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("From: ${historyFromDate?.let { shortDateFormat.format(Date(it)) } ?: "Any"}")
-                            }
-                            OutlinedButton(
-                                onClick = { pickDate(historyToDate ?: System.currentTimeMillis()) { historyToDate = it } },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("To: ${historyToDate?.let { shortDateFormat.format(Date(it)) } ?: "Any"}")
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                historySearchQuery = ""
-                                selectedStation = "All Stations"
-                                historyFromDate = null
-                                historyToDate = null
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Clear Filters")
+                        val activeFilterCount = listOf(selectedStation != "All Stations", historyFromDate != null, historyToDate != null).count { it }
+                        if (activeFilterCount > 0) {
+                            Text("$activeFilterCount filter(s) active · ${historySort}", style = MaterialTheme.typography.labelMedium, color = Color(0xFF176B78))
                         }
                     }
                 }
@@ -1131,9 +1085,31 @@ private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMod
                     }
                 }
             }
-        }
+    }
+    if (filterSheetOpen) {
+        AlertDialog(
+            onDismissRequest = { filterSheetOpen = false },
+            title = { Text("Filter fuel history") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Fuel station", style = MaterialTheme.typography.labelLarge)
+                    stationOptions.forEach { station ->
+                        FilterChip(selected = selectedStation == station, onClick = { selectedStation = station }, label = { Text(station) })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { pickDate(historyFromDate ?: System.currentTimeMillis()) { historyFromDate = it } }, modifier = Modifier.weight(1f)) { Text("From") }
+                        OutlinedButton(onClick = { pickDate(historyToDate ?: System.currentTimeMillis()) { historyToDate = it } }, modifier = Modifier.weight(1f)) { Text("To") }
+                    }
+                    Text("${historyFromDate?.let { shortDateFormat.format(Date(it)) } ?: "Any date"} → ${historyToDate?.let { shortDateFormat.format(Date(it)) } ?: "Any date"}", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = { TextButton(onClick = { filterSheetOpen = false }) { Text("Apply") } },
+            dismissButton = { TextButton(onClick = { selectedStation = "All Stations"; historyFromDate = null; historyToDate = null }) { Text("Reset") } }
+        )
     }
     ShowToastMessage(state.message, state.isError)
+}
+
 }
 
 @Composable
@@ -1163,7 +1139,7 @@ private fun ServiceScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, view
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF4EEE7), Color(0xFFF7F2EC))))
+                .background(Color(0xFFF7F8FA))
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1189,7 +1165,7 @@ private fun ServiceScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, view
                 }
             }
             Text("Service history (latest 10)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            val serviceItems = state.serviceLogs.take(10)
+            val serviceItems = state.serviceLogs
             val serviceListState = rememberLazyListState()
             Box(modifier = Modifier.fillMaxWidth().weight(1f, fill = true)) {
                 LazyColumn(state = serviceListState, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize().padding(end = 10.dp)) {
@@ -1221,7 +1197,7 @@ private fun OtherScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewMo
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(Color(0xFFF4EEE7), Color(0xFFF7F2EC))))
+                .background(Color(0xFFF7F8FA))
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1277,7 +1253,7 @@ private fun ProfileScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, onFo
         bottomBar = { AppBottomBar(currentRoute = AppRoute.Profile.route, onNavigate = onNavigate) }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF3ECE4), Color(0xFFF7F2EC)))).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.padding(padding).fillMaxSize().background(Color(0xFFF7F8FA)).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ElevatedCard(
@@ -1326,7 +1302,7 @@ private fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, vie
         bottomBar = { AppBottomBar(currentRoute = AppRoute.Profile.route, onNavigate = onNavigate) }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF3ECE4), Color(0xFFF7F2EC)))).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.padding(padding).fillMaxSize().background(Color(0xFFF7F8FA)).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ElevatedCard(
@@ -1378,7 +1354,7 @@ private fun ReportIssueScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, 
         bottomBar = { AppBottomBar(currentRoute = AppRoute.Profile.route, onNavigate = onNavigate) }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF3ECE4), Color(0xFFF7F2EC)))).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.padding(padding).fillMaxSize().background(Color(0xFFF7F8FA)).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ElevatedCard(
@@ -1432,7 +1408,7 @@ private fun HelpScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
         bottomBar = { AppBottomBar(currentRoute = AppRoute.Profile.route, onNavigate = onNavigate) }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF3ECE4), Color(0xFFF7F2EC)))).verticalScroll(rememberScrollState()).padding(16.dp),
+            modifier = Modifier.padding(padding).fillMaxSize().background(Color(0xFFF7F8FA)).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             HelpFaqCard(

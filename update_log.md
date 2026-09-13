@@ -4,6 +4,37 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-09-14 — Mobile UI/UX surgery and APK 1.1.0
+
+### Change
+
+- Redesigned native mobile surfaces toward a compact neutral production UI.
+- Removed the oversized dashboard banner and beige/gradient page backgrounds.
+- Removed Auto Locate and Pin / Search Map buttons from the active fuel form.
+- Removed Fuel Level After Refuelling from the active form while retaining the legacy model field for compatibility.
+- Replaced free-text fuel level input with a discrete 0–8 selector.
+- Converted fuel history controls to compact Search, Filter, and Sort interactions.
+- Removed the arbitrary latest-10 service history restriction.
+- Fixed edit-mode station behavior so automatic location initialization only runs for new entries.
+- Bumped Android version to `1.1.0` with version code `110`.
+
+### Fixes
+
+- Editing an old fuel entry no longer risks replacing its stored station with the current nearest station.
+- Fuel-level validation now matches the supported 0–8 range.
+- Legacy after-level data remains readable without requiring the field during new entry/edit flows.
+
+### Verification
+
+- Native fuel engine tests passed.
+- Native Android debug build passed after the UI changes.
+- APK filename and embedded metadata verified: package `com.pratha.vehiwallet`, version name `1.1.0`, version code `110`, size `31,873,832` bytes.
+- Device/emulator launch was not performed because no emulator/device was available.
+
+### Commit
+
+- Commit: pending; complete after the 1.1.0 changes are committed and pushed.
+
 ## 2026-09-14 — APK release workspace and version 1.0.0
 
 ### Change
