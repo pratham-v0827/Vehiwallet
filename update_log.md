@@ -29,8 +29,8 @@ APK binaries are kept in the ignored `apk_release/` workspace using the versione
 
 ### Commit
 
-- Commit: `d1b668c` — `release: version APK workspace at 1.0.0`
-- Push status: pending; the release commit is ready to push.
+- Commit: `2deef10` — `release: version APK workspace at 1.0.0`
+- Push status: pushed to `origin/main`.
 
 ## 2026-09-14 — Documentation and repository workflow
 
