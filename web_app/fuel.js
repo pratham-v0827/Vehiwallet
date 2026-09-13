@@ -1,16 +1,18 @@
 ﻿import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
   query,
   serverTimestamp,
   Timestamp,
+  updateDoc,
   where
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { auth, db } from "./firebase_client.js";
-import { bindProfileAndLogout, bindShellMenu, money, requireUser } from "./session_utils.js";
+import { bindProfileAndLogout, bindShellMenu, isPreviewProfile, money, requireUser, showToast } from "./session_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -22,12 +24,17 @@ const mileageNote = document.getElementById("mileage-note");
 const meterLevelField = document.getElementById("meter-level-field");
 const locationHint = document.getElementById("location-hint");
 const fuelLogLimitNote = document.getElementById("fuel-log-limit-note");
+const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
 
 let currentUser = null;
 let currentProfile = null;
+let previewMode = false;
 let currentSettings = { mileage_method: "full_tank", fuel_gauge_trigger: "1", gauge_trigger_enabled: true };
 let cachedLogs = [];
 let uiFillupsDisplayLimit = 20;
+let editingId = null;
+let lastEditedField = null;
+const historyFilters = { search: "", station: "", from: "", to: "" };
 
 const clampFillupsLimit = (value) => {
   const n = Number(value);
@@ -83,6 +90,54 @@ async function loadSettings() {
   renderMode();
 }
 
+const safe = (value) => String(value ?? "—").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+const numberText = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
+const dateValue = (entry) => {
+  const millis = toMillis(entry);
+  return millis ? new Date(millis) : null;
+};
+const matchesHistory = (entry) => {
+  const date = dateValue(entry);
+  const haystack = [entry.location, entry.fuel_type, entry.notes, date?.toLocaleDateString(), date?.toISOString()].map((v) => String(v ?? "")).join(" ").toLowerCase();
+  if (historyFilters.search && !haystack.includes(historyFilters.search.toLowerCase())) return false;
+  if (historyFilters.station && String(entry.location ?? "") !== historyFilters.station) return false;
+  if (historyFilters.from && (!date || date < new Date(`${historyFilters.from}T00:00:00`))) return false;
+  if (historyFilters.to && (!date || date > new Date(`${historyFilters.to}T23:59:59.999`))) return false;
+  return true;
+};
+
+function renderHistory() {
+  const filtered = cachedLogs.filter(matchesHistory);
+  logList.innerHTML = "";
+  if (!cachedLogs.length) {
+    logList.innerHTML = `<div class="empty-state"><strong>No fuel entries yet.</strong><br><span>Add your first refill to start building a reliable history.</span></div>`;
+    return;
+  }
+  if (!filtered.length) {
+    const hasFilters = Object.values(historyFilters).some(Boolean);
+    logList.innerHTML = `<div class="empty-state"><strong>${historyFilters.search ? "No fuel logs match your search." : "No fuel logs match the selected filters."}</strong><br><button class="ghost" type="button" id="empty-reset">Clear filters</button></div>`;
+    document.getElementById("empty-reset")?.addEventListener("click", resetFilters);
+    return;
+  }
+  const displayLimit = clampFillupsLimit(uiFillupsDisplayLimit);
+  filtered.slice(0, displayLimit).forEach((d) => {
+    const date = dateValue(d);
+    const div = document.createElement("div");
+    div.className = "entry";
+    div.innerHTML = `<div class="entry-heading"><div><h3>${safe(d.fuel_type || "Fuel")} · ${safe(d.location || "Station unavailable")}</h3><span class="note">${date ? safe(date.toLocaleString()) : "Date unavailable"}</span></div><div class="entry-actions"><button type="button" class="ghost edit-btn" data-id="${safe(d.id)}">Edit</button><button type="button" class="danger-btn delete-btn" data-id="${safe(d.id)}">Delete</button></div></div>
+      <div class="entry-grid"><span><strong>Odometer</strong>${numberText(d.odometer_reading, 1)} km</span><span><strong>Volume</strong>${numberText(d.fuel_volume, 3)} L</span><span><strong>Price/L</strong>${money(d.fuel_price)}</span><span><strong>Total</strong>${money(d.fuel_total_cost)}</span><span><strong>Mileage</strong>${Number.isFinite(Number(d.mileage_value)) ? `${numberText(d.mileage_value)} km/L` : "—"}</span><span><strong>Fuel level</strong>${safe(d.meter_level)} → ${safe(d.meter_level_after)}</span><span><strong>Full tank</strong>${d.full_tank === true ? "Yes" : "No"}</span></div>${d.notes ? `<p class="note entry-notes">${safe(d.notes)}</p>` : ""}`;
+    logList.appendChild(div);
+  });
+}
+
+function updateStationOptions() {
+  const select = document.getElementById("station-filter");
+  if (!select) return;
+  const stations = [...new Set(cachedLogs.map((entry) => String(entry.location ?? "").trim()).filter(Boolean))].sort();
+  select.innerHTML = `<option value="">All stations</option>${stations.map((station) => `<option value="${safe(station)}">${safe(station)}</option>`).join("")}`;
+  select.value = historyFilters.station;
+}
+
 async function loadLogs() {
   const q = query(collection(db, "fuel_logs"), where("uid", "==", currentUser.uid));
   const snap = await getDocs(q);
@@ -92,47 +147,46 @@ async function loadLogs() {
     fuelLogLimitNote.textContent = `Showing last ${displayLimit} entries (most recent first).`;
   }
 
-  logList.innerHTML = "";
-  if (!cachedLogs.length) {
-    logList.innerHTML = `<div class="empty-state">No fuel logs yet.</div>`;
-    return;
-  }
-
-  cachedLogs.slice(0, displayLimit).forEach((d) => {
-    const date = d.date?.seconds ? new Date(d.date.seconds * 1000) : null;
-    const mileageText = Number.isFinite(Number(d.mileage_value)) ? `${Number(d.mileage_value).toFixed(2)} km/L` : "NA";
-    const div = document.createElement("div");
-    div.className = "entry";
-    div.innerHTML = `
-      <h3>${d.fuel_type || "Fuel"} · ${d.location || "Location"}</h3>
-      <div class="entry-grid">
-        <span><strong>Date</strong> ${date ? date.toLocaleString() : "—"}</span>
-        <span><strong>Odometer</strong> ${d.odometer_reading ?? "—"} km</span>
-        <span><strong>Volume</strong> ${d.fuel_volume ?? "—"} L</span>
-        <span><strong>Total</strong> ${money(d.fuel_total_cost)}</span>
-        <span><strong>Mileage</strong> ${mileageText}</span>
-        <span><strong>Meter</strong> ${Number.isFinite(Number(d.meter_level)) ? Number(d.meter_level) : "NA"} bar</span>
-        <span><strong>Mode</strong> ${d.mileage_method || "full_tank"}</span>
-      </div>
-      <button type="button" class="edit-btn" data-id="${d.id}">Prefill</button>
-    `;
-    logList.appendChild(div);
-  });
+  updateStationOptions();
+  renderHistory();
 }
 
 function prefillById(id) {
   const d = cachedLogs.find((x) => x.id === id);
   if (!d) return;
-  form.odometer_reading.value = d.odometer_reading || "";
-  form.fuel_volume.value = d.fuel_volume || "";
-  form.fuel_price.value = d.fuel_price || "";
-  form.fuel_total_cost.value = d.fuel_total_cost || "";
+  editingId = id;
+  form.querySelector('[type="submit"]').textContent = "Save changes";
+  form.odometer_reading.value = d.odometer_reading ?? "";
+  form.fuel_volume.value = d.fuel_volume ?? "";
+  form.fuel_price.value = d.fuel_price ?? "";
+  form.fuel_total_cost.value = d.fuel_total_cost ?? "";
   form.fuel_type.value = d.fuel_type || "";
   form.location.value = d.location || "";
   form.notes.value = d.notes || "";
   form.full_tank.checked = d.full_tank === true;
   form.meter_level.value = Number.isFinite(Number(d.meter_level)) ? String(Number(d.meter_level)) : "";
+  form.meter_level_after.value = Number.isFinite(Number(d.meter_level_after)) ? String(Number(d.meter_level_after)) : "";
+  const date = dateValue(d);
+  form.date_local.value = date ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+  mileageNote.textContent = `Editing ${date ? date.toLocaleDateString() : "fuel entry"}`;
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetForm() {
+  editingId = null;
+  form.reset();
+  form.querySelector('[type="submit"]').textContent = "Save Entry";
+  document.getElementById("form-error").textContent = "";
+  mileageNote.textContent = "Mileage: —";
+}
+
+function resetFilters() {
+  Object.keys(historyFilters).forEach((key) => { historyFilters[key] = ""; });
+  document.getElementById("history-search").value = "";
+  document.getElementById("station-filter").value = "";
+  document.getElementById("date-from").value = "";
+  document.getElementById("date-to").value = "";
+  renderHistory();
 }
 
 function distanceMeters(lat1, lon1, lat2, lon2) {
@@ -267,28 +321,60 @@ function computeMileage(newEntry, logs) {
   return odoDiff / litersSince;
 }
 
-function bindForm() {
-  const totalInput = form.fuel_total_cost;
-  let manualTotal = false;
-  totalInput.addEventListener("input", () => { manualTotal = true; });
+function recalculateAllLogs(logs) {
+  const ordered = [...logs].sort((a, b) => toMillis(a) - toMillis(b) || String(a.id || "").localeCompare(String(b.id || "")));
+  return ordered.map((entry, index) => {
+    const prior = ordered.slice(0, index);
+    let mileage = null;
+    if ((entry.mileage_method || currentSettings.mileage_method) === "full_tank") {
+      const anchor = [...prior].reverse().find((item) => item.full_tank === true && Number.isFinite(Number(item.odometer_reading)));
+      if (anchor) {
+        const liters = ordered.slice(ordered.indexOf(anchor) + 1, index + 1).reduce((sum, item) => sum + Number(item.fuel_volume || 0), 0);
+        const distance = Number(entry.odometer_reading) - Number(anchor.odometer_reading);
+        if (distance > 0 && liters > 0 && entry.full_tank) mileage = distance / liters;
+      }
+    } else if (currentSettings.gauge_trigger_enabled !== false) {
+      const trigger = Number(currentSettings.fuel_gauge_trigger || 1);
+      const anchor = [...prior].reverse().find((item) => Number(item.meter_level) === trigger);
+      if (anchor && Number(entry.meter_level) === trigger) {
+        const liters = ordered.slice(ordered.indexOf(anchor) + 1, index + 1).reduce((sum, item) => sum + Number(item.fuel_volume || 0), 0);
+        const distance = Number(entry.odometer_reading) - Number(anchor.odometer_reading);
+        if (distance > 0 && liters > 0) mileage = distance / liters;
+      }
+    }
+    return { ...entry, mileage_value: Number.isFinite(mileage) ? Number(mileage.toFixed(3)) : null };
+  });
+}
 
-  const recalc = () => {
-    const vol = parseFloat(form.fuel_volume.value || 0);
-    const price = parseFloat(form.fuel_price.value || 0);
-    if (!manualTotal && vol && price) {
-      totalInput.value = (vol * price).toFixed(2);
+async function persistRecalculatedLogs(logs) {
+  const updated = recalculateAllLogs(logs);
+  await Promise.all(updated.filter((entry) => entry.id).map((entry) => updateDoc(doc(db, "fuel_logs", entry.id), { mileage_value: entry.mileage_value })));
+  cachedLogs = updated.sort((a, b) => toMillis(b) - toMillis(a));
+}
+
+function bindForm() {
+  const syncPricing = (field) => {
+    lastEditedField = field;
+    const volume = Number(form.fuel_volume.value);
+    const price = Number(form.fuel_price.value);
+    const total = Number(form.fuel_total_cost.value);
+    const valid = (value) => Number.isFinite(value) && value > 0;
+    if (field === "volume" && valid(volume)) {
+      if (valid(price)) form.fuel_total_cost.value = (volume * price).toFixed(2);
+      else if (valid(total)) form.fuel_price.value = (total / volume).toFixed(2);
+    } else if (field === "price" && valid(price)) {
+      if (valid(volume)) form.fuel_total_cost.value = (volume * price).toFixed(2);
+      else if (valid(total)) form.fuel_volume.value = (total / price).toFixed(3);
+    } else if (field === "total" && valid(total)) {
+      if (valid(volume)) form.fuel_price.value = (total / volume).toFixed(2);
+      else if (valid(price)) form.fuel_volume.value = (total / price).toFixed(3);
     }
   };
+  form.fuel_volume.addEventListener("input", () => syncPricing("volume"));
+  form.fuel_price.addEventListener("input", () => syncPricing("price"));
+  form.fuel_total_cost.addEventListener("input", () => syncPricing("total"));
 
-  form.fuel_volume.addEventListener("input", recalc);
-  form.fuel_price.addEventListener("input", recalc);
-
-  document.getElementById("recalc").addEventListener("click", () => {
-    manualTotal = false;
-    recalc();
-  });
-
-  document.getElementById("locate").addEventListener("click", () => {
+  const locateNow = () => {
     if (!navigator.geolocation) {
       setLocationHint("Geolocation is not supported on this device.", true);
       return;
@@ -318,16 +404,42 @@ function bindForm() {
     }, () => {
       setLocationHint("Location permission denied. Please allow location access.", true);
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
+  document.getElementById("locate").addEventListener("click", locateNow);
+  document.getElementById("maps-search").addEventListener("click", () => {
+    const locationText = String(form.location.value || "").trim();
+    const query = locationText || "nearest petrol pump";
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, "_blank");
   });
+
+  if (isNativeApp && !String(form.location.value || "").trim()) {
+    // On app fuel-page open: request location and auto-map nearest pump if location is empty.
+    setTimeout(() => {
+      locateNow();
+    }, 500);
+  }
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-
-    const data = Object.fromEntries(new FormData(form).entries());
-    if (data.meter_level !== "" && !Number.isInteger(Number(data.meter_level))) {
-      alert("Fuel meter level must be an integer value like 1, 2, 3.");
+    if (previewMode) {
+      showToast("Not available in preview mode. Please login/register.", true);
       return;
     }
+
+    const data = Object.fromEntries(new FormData(form).entries());
+    const error = document.getElementById("form-error");
+    const required = [["odometer_reading", "Enter the odometer reading."], ["fuel_volume", "Enter the fuel volume."], ["fuel_price", "Enter the fuel price per litre."], ["fuel_total_cost", "Enter the total fuel cost."], ["fuel_type", "Enter the fuel type."], ["date_local", "Choose the date and time."], ["location", "Enter the fuel station or location."], ["meter_level", "Enter the fuel level before filling."], ["meter_level_after", "Enter the fuel level after filling."]];
+    const missing = required.find(([key]) => !String(data[key] ?? "").trim());
+    const numbers = ["odometer_reading", "fuel_volume", "fuel_price", "fuel_total_cost", "meter_level", "meter_level_after"];
+    const invalidNumber = numbers.find((key) => data[key] !== "" && !Number.isFinite(Number(data[key])));
+    const invalidRange = ["fuel_volume", "fuel_price", "fuel_total_cost"].find((key) => Number(data[key]) <= 0);
+    const invalidLevel = ["meter_level", "meter_level_after"].find((key) => !Number.isInteger(Number(data[key])) || Number(data[key]) < 0 || Number(data[key]) > 12);
+    if (missing || invalidNumber || invalidRange || invalidLevel) {
+      error.textContent = missing?.[1] || (invalidLevel ? "Fuel levels must be whole numbers from 0 to 12." : "Enter valid positive numbers for volume, price and total cost.");
+      return;
+    }
+    if (historyFilters.from && historyFilters.to && historyFilters.from > historyFilters.to) { error.textContent = "The history date range is invalid."; return; }
     const customDate = data.date_local ? new Date(data.date_local) : null;
     const entry = {
       uid: currentUser.uid,
@@ -343,29 +455,38 @@ function bindForm() {
       date: customDate ? Timestamp.fromDate(customDate) : serverTimestamp(),
       full_tank: data.full_tank === "on",
       meter_level: data.meter_level === "" ? null : Number(data.meter_level),
+      meter_level_after: data.meter_level_after === "" ? null : Number(data.meter_level_after),
       mileage_method: currentSettings.mileage_method || "full_tank"
     };
-
-    const mileage = computeMileage(entry, cachedLogs);
-    entry.mileage_value = Number.isFinite(Number(mileage)) ? Number(mileage.toFixed(3)) : null;
-
-    await addDoc(collection(db, "fuel_logs"), entry);
-    mileageNote.textContent = `Mileage: ${entry.mileage_value ? `${entry.mileage_value.toFixed(2)} km/L` : "NA"}`;
-    form.reset();
-    manualTotal = false;
+    const wasEditing = Boolean(editingId);
+    const saved = wasEditing ? await updateDoc(doc(db, "fuel_logs", editingId), entry) : await addDoc(collection(db, "fuel_logs"), entry);
+    if (!editingId) entry.id = saved.id;
+    await persistRecalculatedLogs([...cachedLogs.filter((log) => log.id !== editingId), entry]);
+    resetForm();
     await loadLogs();
-    alert("Fuel log added successfully!");
+    showToast(wasEditing ? "Fuel log updated." : "Fuel log added successfully.");
   });
 
-  logList.addEventListener("click", (e) => {
-    if (!e.target.matches(".edit-btn")) return;
-    prefillById(e.target.getAttribute("data-id"));
+  logList.addEventListener("click", async (e) => {
+    const id = e.target.getAttribute("data-id");
+    if (e.target.matches(".edit-btn")) prefillById(id);
+    if (e.target.matches(".delete-btn") && confirm("Delete this fuel log?")) {
+      await deleteDoc(doc(db, "fuel_logs", id));
+      await persistRecalculatedLogs(cachedLogs.filter((log) => log.id !== id));
+      await loadLogs();
+      showToast("Fuel log deleted.");
+    }
   });
+
+  const bindFilter = (id, key) => document.getElementById(id)?.addEventListener("input", (event) => { historyFilters[key] = event.target.value; renderHistory(); });
+  bindFilter("history-search", "search"); bindFilter("station-filter", "station"); bindFilter("date-from", "from"); bindFilter("date-to", "to");
+  document.getElementById("reset-filters")?.addEventListener("click", resetFilters);
 }
 
 requireUser(async ({ user, profile }) => {
   currentUser = user;
   currentProfile = profile;
+  previewMode = isPreviewProfile(profile);
   await loadSettings();
   bindForm();
   await loadLogs();

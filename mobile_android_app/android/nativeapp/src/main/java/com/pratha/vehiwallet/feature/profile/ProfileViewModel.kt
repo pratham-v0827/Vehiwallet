@@ -2,6 +2,7 @@ package com.pratha.vehiwallet.feature.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pratha.vehiwallet.core.common.AppDiagnostics
 import com.pratha.vehiwallet.domain.model.UserProfile
 import com.pratha.vehiwallet.domain.repository.AuthRepository
 import com.pratha.vehiwallet.domain.repository.UserRepository
@@ -57,7 +58,8 @@ class ProfileViewModel @Inject constructor(
                         mileageMethod = profile?.mileageMethod ?: "full_tank",
                         fuelGaugeTrigger = (profile?.fuelGaugeTrigger ?: 1).toString(),
                         gaugeTriggerEnabled = profile?.gaugeTriggerEnabled != false,
-                        status = profile?.status ?: "active"
+                        status = profile?.status ?: "active",
+                        isPreviewMode = profile?.previewMode == true
                     )
                 }
             }.onFailure { err ->
@@ -103,15 +105,56 @@ class ProfileViewModel @Inject constructor(
                         mileageMethod = state.mileageMethod,
                         fuelGaugeTrigger = trigger,
                         gaugeTriggerEnabled = state.gaugeTriggerEnabled,
-                        status = state.status
+                        status = state.status,
+                        previewMode = state.isPreviewMode
                     )
                 )
             }.onSuccess {
                 updateState { it.copy(message = "Profile and settings updated.", isError = false) }
             }.onFailure { err ->
+                AppDiagnostics.error("Profile save failed: ${err.message}", page = "profile")
                 updateState {
                     it.copy(
                         message = err.message ?: "Failed to update profile.",
+                        isError = true
+                    )
+                }
+            }
+        }
+    }
+
+    fun submitIssue(type: String, message: String, page: String = "profile") {
+        if (uiState.value.isPreviewMode) {
+            updateState { it.copy(message = "Not available in preview mode. Please login/register.", isError = true) }
+            return
+        }
+        val trimmed = message.trim()
+        if (trimmed.isBlank()) {
+            updateState { it.copy(message = "Please enter details before submitting.", isError = true) }
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
+                userRepository.submitAppIssue(
+                    uid = session.uid,
+                    type = type,
+                    message = trimmed,
+                    page = page,
+                    logs = AppDiagnostics.snapshot()
+                )
+            }.onSuccess {
+                updateState {
+                    it.copy(
+                        message = if (type == "crash") "Crash report sent with diagnostic logs." else "Feedback sent with diagnostics.",
+                        isError = false
+                    )
+                }
+            }.onFailure { err ->
+                AppDiagnostics.error("Issue submit failed: ${err.message}", page = "profile")
+                updateState {
+                    it.copy(
+                        message = err.message ?: "Failed to submit report.",
                         isError = true
                     )
                 }

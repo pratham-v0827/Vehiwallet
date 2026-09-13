@@ -1,7 +1,9 @@
 package com.pratha.vehiwallet.data.repository
 
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.pratha.vehiwallet.core.common.AppConstants
 import com.pratha.vehiwallet.domain.model.UserProfile
 import com.pratha.vehiwallet.domain.repository.UserRepository
@@ -34,9 +36,75 @@ class FirestoreUserRepository @Inject constructor(
             "fuel_gauge_trigger" to profile.fuelGaugeTrigger,
             "gauge_trigger_enabled" to profile.gaugeTriggerEnabled,
             "status" to profile.status,
+            "preview_mode" to profile.previewMode,
             "updatedAt" to Timestamp.now()
         )
-        firestore.collection(AppConstants.Collections.USERS).document(profile.uid).set(map).await()
+        firestore.collection(AppConstants.Collections.USERS).document(profile.uid).set(map, SetOptions.merge()).await()
+    }
+
+    override suspend fun updateAppActivity(
+        uid: String,
+        source: String,
+        installId: String,
+        deviceSummary: String,
+        deviceModel: String,
+        userAgent: String
+    ) {
+        val now = Timestamp.now()
+        val patch = hashMapOf<String, Any>(
+            "app_last_active_at" to now,
+            "app_last_active_source" to source,
+            "app_install_id" to installId,
+            "app_device_summary" to deviceSummary,
+            "app_device_model" to deviceModel,
+            "app_user_agent" to userAgent,
+            "updatedAt" to now
+        )
+        if (source == "app") {
+            patch["app_last_active_app_at"] = now
+        } else {
+            patch["app_last_active_web_at"] = now
+        }
+        firestore.collection(AppConstants.Collections.USERS).document(uid).set(patch, SetOptions.merge()).await()
+    }
+
+    override suspend fun updateAppLocation(uid: String, locationLabel: String) {
+        firestore.collection(AppConstants.Collections.USERS).document(uid)
+            .set(
+                mapOf(
+                    "app_last_location_label" to locationLabel,
+                    "updatedAt" to Timestamp.now()
+                ),
+                SetOptions.merge()
+            )
+            .await()
+    }
+
+    override suspend fun submitAppIssue(
+        uid: String,
+        type: String,
+        message: String,
+        page: String,
+        logs: List<Map<String, Any>>
+    ) {
+        val field = if (type == "crash") "app_crash_reports" else "app_feedback_reports"
+        val report = hashMapOf<String, Any>(
+            "type" to type,
+            "message" to message.take(1200),
+            "page" to page.take(120),
+            "reportedAt" to Timestamp.now(),
+            "severity" to if (type == "crash") "critical" else "info",
+            "logs" to logs.takeLast(30)
+        )
+        firestore.collection(AppConstants.Collections.USERS).document(uid)
+            .set(
+                mapOf(
+                    field to FieldValue.arrayUnion(report),
+                    "updatedAt" to Timestamp.now()
+                ),
+                SetOptions.merge()
+            )
+            .await()
     }
 
     override suspend fun updateUserStatus(uid: String, status: String) {
@@ -70,7 +138,8 @@ class FirestoreUserRepository @Inject constructor(
             mileageMethod = normalizedMethod,
             fuelGaugeTrigger = getIntSafely("fuel_gauge_trigger") ?: 1,
             gaugeTriggerEnabled = getBoolean("gauge_trigger_enabled") != false,
-            status = getString("status") ?: "active"
+            status = getString("status") ?: "active",
+            previewMode = getBoolean("preview_mode") == true
         )
     }
 

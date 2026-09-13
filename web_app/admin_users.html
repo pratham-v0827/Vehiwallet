@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet Admin | User Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-page">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-top-row">
+        <div class="admin-brand">
+          <img src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet" />
+          <span>Vehiwallet Admin</span>
+        </div>
+        <nav class="admin-nav" id="admin-nav-links"></nav>
+        <div class="admin-actions">
+          <span class="admin-badge">Secure Console</span>
+          <button class="admin-btn" type="button" id="admin-logout">Log out</button>
+          <button class="admin-menu-btn" id="admin-menu-btn" type="button" aria-label="Open admin menu">Menu</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="admin-drawer" id="admin-drawer">
+      <div class="backdrop" id="admin-drawer-backdrop"></div>
+      <div class="panel">
+        <strong>Admin Navigation</strong>
+        <div id="admin-drawer-links"></div>
+      </div>
+    </div>
+
+    <section class="admin-heading">
+      <h1 id="admin-page-title">User Management</h1>
+      <p>Search, filter, and manage user access without touching application logic.</p>
+    </section>
+
+    <section class="admin-two-col">
+      <section class="admin-panel">
+        <h2>Create User</h2>
+        <p class="admin-note">Creates both Firebase Auth account and Firestore profile document.</p>
+        <form id="create-user-form">
+          <div class="admin-row">
+            <div class="admin-field">
+              <label for="new-email">Email</label>
+              <input id="new-email" name="email" type="email" required />
+            </div>
+            <div class="admin-field">
+              <label for="new-password">Password</label>
+              <input id="new-password" name="password" type="password" required />
+            </div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field">
+              <label for="new-first">First name</label>
+              <input id="new-first" name="first_name" required />
+            </div>
+            <div class="admin-field">
+              <label for="new-last">Last name</label>
+              <input id="new-last" name="last_name" required />
+            </div>
+          </div>
+          <div class="admin-actions-line">
+            <button class="admin-btn primary" type="submit">Create user</button>
+            <button class="admin-btn" type="button" id="create-clear">Clear</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="admin-panel">
+        <h2>User Details</h2>
+        <p class="admin-note">Select any user from table to inspect profile and activity summary.</p>
+        <div id="selected-user-details" class="admin-note" style="margin-top:12px;">No user selected.</div>
+      </section>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Users</h2>
+      <div class="admin-filters">
+        <div class="admin-field">
+          <label for="filter-search">Search (name/email)</label>
+          <input id="filter-search" type="text" placeholder="Search users" />
+        </div>
+        <div class="admin-field">
+          <label for="filter-status">Status</label>
+          <select id="filter-status">
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="restricted">Restricted</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="filter-from">Created From</label>
+          <input id="filter-from" type="date" />
+        </div>
+        <div class="admin-field">
+          <label for="filter-to">Created To</label>
+          <input id="filter-to" type="date" />
+        </div>
+      </div>
+      <div class="admin-actions-line">
+        <button class="admin-btn" id="refresh-users" type="button">Refresh</button>
+        <button class="admin-btn" id="export-users" type="button">Export CSV</button>
+      </div>
+      <div class="admin-status" id="users-status">Ready.</div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="users-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="admin_users.js"></script>
+</body>
+</html>

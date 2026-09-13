@@ -1,0 +1,120 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet Admin | App Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-page">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-top-row">
+        <div class="admin-brand">
+          <img src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet" />
+          <span>Vehiwallet Admin</span>
+        </div>
+        <nav class="admin-nav" id="admin-nav-links"></nav>
+        <div class="admin-actions">
+          <span class="admin-badge">Secure Console</span>
+          <button class="admin-btn" type="button" id="admin-logout">Log out</button>
+          <button class="admin-menu-btn" id="admin-menu-btn" type="button" aria-label="Open admin menu">Menu</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="admin-drawer" id="admin-drawer">
+      <div class="backdrop" id="admin-drawer-backdrop"></div>
+      <div class="panel">
+        <strong>Admin Navigation</strong>
+        <div id="admin-drawer-links"></div>
+      </div>
+    </div>
+
+    <section class="admin-heading">
+      <h1 id="admin-page-title">App Analytics</h1>
+      <p>Track app adoption, user device/location insights, and crash/feedback reports from real in-app telemetry.</p>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Global Filters</h2>
+      <div class="admin-filters">
+        <div class="admin-field">
+          <label for="app-user">User</label>
+          <select id="app-user"></select>
+        </div>
+        <div class="admin-field">
+          <label for="app-source">Login Source</label>
+          <select id="app-source">
+            <option value="all">All</option>
+            <option value="app">App</option>
+            <option value="web">Web</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="app-from">From</label>
+          <input id="app-from" type="date" />
+        </div>
+        <div class="admin-field">
+          <label for="app-to">To</label>
+          <input id="app-to" type="date" />
+        </div>
+      </div>
+      <div class="admin-actions-line">
+        <button class="admin-btn" id="app-30d" type="button">Last 30 days</button>
+        <button class="admin-btn" id="app-90d" type="button">Last 90 days</button>
+        <button class="admin-btn" id="app-all" type="button">All time</button>
+        <button class="admin-btn primary" id="app-apply" type="button">Apply</button>
+        <button class="admin-btn" id="app-export-summary" type="button">Export Summary CSV</button>
+      </div>
+      <div class="admin-status" id="app-analytics-status">Ready.</div>
+    </section>
+
+    <section class="admin-kpi-grid">
+      <article class="admin-kpi"><small>App installs (proxy)</small><strong id="app-install-count">0</strong></article>
+      <article class="admin-kpi"><small>Active app users</small><strong id="app-active-users">0</strong></article>
+      <article class="admin-kpi"><small>Crash reports</small><strong id="app-crash-count">0</strong></article>
+      <article class="admin-kpi"><small>Feedback reports</small><strong id="app-feedback-count">0</strong></article>
+    </section>
+
+    <section class="admin-two-col">
+      <section class="admin-panel">
+        <h2>User Location & Device Insights</h2>
+        <div class="admin-actions-line">
+          <button class="admin-btn" id="app-export-device" type="button">Export Device/Location CSV</button>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table" id="device-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Email</th>
+                <th>Last Active</th>
+                <th>Last Source</th>
+                <th>Location</th>
+                <th>Phone / Device Details</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="admin-panel">
+        <h2>Crash & Feedback</h2>
+        <div class="admin-actions-line">
+          <button class="admin-btn" id="app-export-issues" type="button">Export Issues CSV</button>
+        </div>
+        <div class="admin-log" id="issue-log"></div>
+      </section>
+    </section>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="admin_app_analytics.js"></script>
+</body>
+</html>

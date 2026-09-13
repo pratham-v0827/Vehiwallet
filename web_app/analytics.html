@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -56,8 +56,8 @@
     <main>
       <section class="hero">
         <div>
-          <h1>Analytics</h1>
-          <p>Dynamic analytics with date range, category filters, trends, comparisons, and CSV export.</p>
+          <h1>Analytics Studio</h1>
+          <p>Production-grade insights with filters, trends, comparisons, and export-ready data.</p>
         </div>
       </section>
 
@@ -65,11 +65,11 @@
         <h2>Filters</h2>
         <div class="row">
           <div class="field">
-            <label for="from-date">From</label>
+            <label for="from-date">From date</label>
             <input id="from-date" type="date" />
           </div>
           <div class="field">
-            <label for="to-date">To</label>
+            <label for="to-date">To date</label>
             <input id="to-date" type="date" />
           </div>
         </div>
@@ -88,14 +88,14 @@
       </section>
 
       <section class="summary-grid" style="margin-top: 20px;">
-        <article class="summary-card"><small>Total Expense</small><strong id="k-total-expense">—</strong></article>
-        <article class="summary-card"><small>Fuel Expense</small><strong id="k-fuel-expense">—</strong></article>
-        <article class="summary-card"><small>Service Expense</small><strong id="k-service-expense">—</strong></article>
-        <article class="summary-card"><small>Other Expense</small><strong id="k-other-expense">—</strong></article>
-        <article class="summary-card"><small>Avg Monthly Expense</small><strong id="k-avg-monthly">—</strong></article>
+        <article class="summary-card"><small>Total Expense</small><strong id="k-total-expense">-</strong></article>
+        <article class="summary-card"><small>Fuel Expense</small><strong id="k-fuel-expense">-</strong></article>
+        <article class="summary-card"><small>Service Expense</small><strong id="k-service-expense">-</strong></article>
+        <article class="summary-card"><small>Other Expense</small><strong id="k-other-expense">-</strong></article>
+        <article class="summary-card"><small>Avg Monthly Expense</small><strong id="k-avg-monthly">-</strong></article>
         <article class="summary-card"><small>Average Mileage</small><strong id="k-avg-mileage">NA</strong></article>
         <article class="summary-card"><small>Cost per km</small><strong id="k-cost-per-km">NA</strong></article>
-        <article class="summary-card"><small>Total Distance</small><strong id="k-distance">—</strong></article>
+        <article class="summary-card"><small>Total Distance</small><strong id="k-distance">-</strong></article>
         <article class="summary-card"><small>Fuel Fills</small><strong id="k-fuel-fills">0</strong></article>
         <article class="summary-card"><small>Services</small><strong id="k-services">0</strong></article>
       </section>
@@ -104,9 +104,9 @@
         <section class="panel">
           <h2>Comparative Insights</h2>
           <div class="stats">
-            <div class="stat"><small>This month vs last month</small><strong id="cmp-month">—</strong></div>
-            <div class="stat"><small>This year vs last year</small><strong id="cmp-year">—</strong></div>
-            <div class="stat"><small>Fuel vs Service Ratio</small><strong id="cmp-ratio">—</strong></div>
+            <div class="stat"><small>This month vs last month</small><strong id="cmp-month">-</strong></div>
+            <div class="stat"><small>This year vs last year</small><strong id="cmp-year">-</strong></div>
+            <div class="stat"><small>Fuel vs Service Ratio</small><strong id="cmp-ratio">-</strong></div>
           </div>
         </section>
         <section class="panel">
@@ -118,32 +118,35 @@
       <section class="panel" style="margin-top: 20px;">
         <h2>Trend Analysis</h2>
         <div class="trend-grid">
-          <div>
+          <div class="chart-panel">
             <h3>Monthly Expense Trend</h3>
-            <div id="trend-monthly-expense" class="trend-chart"></div>
+            <canvas id="chart-monthly-expense" height="180"></canvas>
           </div>
-          <div>
+          <div class="chart-panel">
             <h3>Yearly Expense Trend</h3>
-            <div id="trend-yearly-expense" class="trend-chart"></div>
+            <canvas id="chart-yearly-expense" height="180"></canvas>
           </div>
-          <div>
+          <div class="chart-panel">
             <h3>Mileage Trend</h3>
-            <div id="trend-mileage" class="trend-chart"></div>
+            <canvas id="chart-mileage" height="180"></canvas>
           </div>
-          <div>
+          <div class="chart-panel">
             <h3>Cost per km Trend</h3>
-            <div id="trend-cost-per-km" class="trend-chart"></div>
+            <canvas id="chart-cost-per-km" height="180"></canvas>
           </div>
         </div>
       </section>
 
       <section class="panel" style="margin-top: 20px;">
         <h2>Category Comparison</h2>
-        <div id="trend-category-compare" class="trend-chart"></div>
+        <div class="chart-panel">
+          <canvas id="chart-category" height="210"></canvas>
+        </div>
       </section>
     </main>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="native_shell.js"></script>
   <script type="module" src="analytics.js"></script>
 </body>

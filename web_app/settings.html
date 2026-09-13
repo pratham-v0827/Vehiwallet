@@ -88,6 +88,28 @@
           <p class="note">Full Tank: mileage calculated only on full tank entries. Fuel Meter Gauging: mileage calculated when selected trigger bar matches.</p>
         </form>
       </section>
+
+      <section class="panel" id="app-reports" style="margin-top: 16px;">
+        <h2>App Feedback and Crash Report</h2>
+        <p class="note">Share app issues or feedback. Reports are visible in Admin -> App Analytics.</p>
+        <form id="app-report-form">
+          <div class="field">
+            <label for="report_type">Type</label>
+            <select id="report_type" name="report_type">
+              <option value="feedback">Feedback</option>
+              <option value="crash">Crash Report</option>
+              <option value="bug">Bug Report</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="report_message">Message</label>
+            <textarea id="report_message" name="report_message" required placeholder="Describe issue/feedback in detail"></textarea>
+          </div>
+          <div class="actions">
+            <button class="primary" type="submit">Submit report</button>
+          </div>
+        </form>
+      </section>
     </main>
   </div>
 

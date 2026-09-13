@@ -68,32 +68,32 @@
           <form id="fuel-form">
             <div class="row">
               <div class="field">
-                <label for="odometer_reading">Odometer Reading (km)</label>
+                <label for="odometer_reading">Odometer Reading (km) *</label>
                 <input id="odometer_reading" name="odometer_reading" required type="number" step="0.1" />
               </div>
               <div class="field">
-                <label for="fuel_volume">Fuel Volume (L)</label>
+                <label for="fuel_volume">Fuel Volume (L) *</label>
                 <input id="fuel_volume" name="fuel_volume" required type="number" step="0.1" />
               </div>
             </div>
             <div class="row">
               <div class="field">
-                <label for="fuel_price">Fuel Price (INR / L)</label>
+                <label for="fuel_price">Fuel Price (INR / L) *</label>
                 <input id="fuel_price" name="fuel_price" required type="number" step="0.1" />
               </div>
               <div class="field">
-                <label for="fuel_total_cost">Total Cost (INR)</label>
+                <label for="fuel_total_cost">Total Cost (INR) *</label>
                 <input id="fuel_total_cost" name="fuel_total_cost" required type="number" step="0.1" />
               </div>
             </div>
             <div class="row">
               <div class="field">
-                <label for="fuel_type_log">Fuel Type</label>
+                <label for="fuel_type_log">Fuel Type *</label>
                 <input id="fuel_type_log" name="fuel_type" placeholder="Petrol / Diesel" required />
               </div>
               <div class="field">
-                <label for="date_local">Date & Time</label>
-                <input id="date_local" name="date_local" type="datetime-local" />
+                <label for="date_local">Date & Time *</label>
+                <input id="date_local" name="date_local" required type="datetime-local" />
               </div>
             </div>
             <div class="row">
@@ -101,12 +101,16 @@
                 <label class="inline"><input id="full_tank" name="full_tank" type="checkbox" /> Full Tank</label>
               </div>
               <div class="field" id="meter-level-field">
-                <label for="meter_level">Fuel meter before filling</label>
+                <label for="meter_level">Fuel meter before filling *</label>
                 <input id="meter_level" name="meter_level" type="number" min="0" max="12" step="1" placeholder="e.g. 1" />
+              </div>
+              <div class="field">
+                <label for="meter_level_after">Fuel meter after filling *</label>
+                <input id="meter_level_after" name="meter_level_after" type="number" min="0" max="12" step="1" placeholder="e.g. 6" />
               </div>
             </div>
             <div class="field">
-              <label for="location">Location</label>
+              <label for="location">Fuel Station / Location *</label>
               <input id="location" name="location" placeholder="Nearest petrol pump" required />
               <small id="location-hint" class="location-hint" aria-live="polite"></small>
             </div>
@@ -116,10 +120,11 @@
             </div>
             <div class="actions">
               <button class="primary" type="submit">Save Entry</button>
-              <button class="ghost" id="recalc" type="button">Auto-calc total</button>
               <button class="ghost" id="locate" type="button">Use my location</button>
+              <button class="ghost" id="maps-search" type="button">Search in Maps</button>
             </div>
-            <p class="note" id="mileage-note">Mileage: NA</p>
+            <p class="note" id="mileage-note">Mileage: —</p>
+            <p class="form-error" id="form-error" role="alert"></p>
           </form>
         </div>
 
@@ -129,6 +134,13 @@
               <h2>Fuel Logs</h2>
               <p class="note" id="fuel-log-limit-note">Showing last 20 entries (most recent first).</p>
             </div>
+          </div>
+          <div class="history-toolbar">
+            <input id="history-search" type="search" placeholder="Search station, fuel type, date or notes" aria-label="Search fuel logs" />
+            <select id="station-filter" aria-label="Filter by fuel station"><option value="">All stations</option></select>
+            <label class="date-filter">From <input id="date-from" type="date" /></label>
+            <label class="date-filter">To <input id="date-to" type="date" /></label>
+            <button class="ghost" id="reset-filters" type="button">Reset filters</button>
           </div>
           <div id="log-list" class="log-list"></div>
         </div>

@@ -1,11 +1,8 @@
 package com.pratha.vehiwallet.core.designsystem.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.isSystemInDarkTheme
-
-private val AppTypography = Typography()
 
 @Composable
 fun VehiwalletTheme(content: @Composable () -> Unit) {
@@ -13,6 +10,7 @@ fun VehiwalletTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = colors,
         typography = AppTypography,
+        shapes = AppShapes,
         content = content
     )
 }

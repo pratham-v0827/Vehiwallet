@@ -1,137 +1,104 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vehiwallet | Admin Panel</title>
+  <title>Vehiwallet Admin | Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
 </head>
-<body>
-  <div class="page">
-    <header>
-      <div class="nav">
-        <div class="brand">
-          <img class="brand-logo" src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet logo" />
-          <span>Vehiwallet</span>
+<body class="admin-page">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-top-row">
+        <div class="admin-brand">
+          <img src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet" />
+          <span>Vehiwallet Admin</span>
         </div>
-        <div class="actions">
-          <span class="badge">Admin Panel</span>
-          <button class="ghost" id="logout" type="button">Log out</button>
+        <nav class="admin-nav" id="admin-nav-links"></nav>
+        <div class="admin-actions">
+          <span class="admin-badge">Secure Console</span>
+          <button class="admin-btn" type="button" id="admin-logout">Log out</button>
+          <button class="admin-menu-btn" id="admin-menu-btn" type="button" aria-label="Open admin menu">Menu</button>
         </div>
       </div>
     </header>
 
-    <main>
-      <section class="hero">
-        <div>
-          <h1>Admin command center.</h1>
-          <p>Manage user access, review fuel logs across the system, and keep the fleet data clean and compliant.</p>
-          <div class="card-grid">
-            <div class="card">
-              <small class="note">Total users</small>
-              <strong id="stat-users">0</strong>
-            </div>
-            <div class="card">
-              <small class="note">Total logs</small>
-              <strong id="stat-logs">0</strong>
-            </div>
-            <div class="card">
-              <small class="note">Storage mode</small>
-              <strong>Firebase</strong>
-            </div>
-          </div>
-        </div>
-        <div class="panel">
-          <h2>Create New User</h2>
-          <form id="user-form">
-            <div class="field">
-              <label for="new-email">Email</label>
-              <input id="new-email" name="email" type="email" required />
-            </div>
-            <div class="field">
-              <label for="new-password">Password</label>
-              <input id="new-password" name="password" type="password" required />
-            </div>
-            <div class="row">
-              <div class="field">
-                <label for="new-first">First name</label>
-                <input id="new-first" name="first_name" required />
-              </div>
-              <div class="field">
-                <label for="new-last">Last name</label>
-                <input id="new-last" name="last_name" required />
-              </div>
-            </div>
-            <div class="actions">
-              <button class="primary" type="submit">Create user</button>
-              <button class="ghost" type="button" id="clear-form">Clear</button>
-            </div>
-            <p class="note">This creates a Firebase Auth user and profile document. The user still completes vehicle details on first login.</p>
-          </form>
-        </div>
-      </section>
+    <div class="admin-drawer" id="admin-drawer">
+      <div class="backdrop" id="admin-drawer-backdrop"></div>
+      <div class="panel">
+        <strong>Admin Navigation</strong>
+        <div id="admin-drawer-links"></div>
+      </div>
+    </div>
 
-      <section class="panel">
-        <div class="actions" style="justify-content: space-between; align-items: center;">
-          <div>
-            <h2>Users</h2>
-            <p class="note">Restrict or restore access. Restricted users will see an access blocked message.</p>
-          </div>
-          <button class="ghost" id="refresh-users" type="button">Refresh</button>
-        </div>
-        <div class="alert" id="status">Ready.</div>
-        <div style="overflow-x: auto;">
-          <table class="table" id="users-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Status</th>
-                <th>Created</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </section>
+    <section class="admin-heading">
+      <h1 id="admin-page-title">Dashboard</h1>
+      <p>Minimal admin landing page with high-level KPIs and system snapshot.</p>
+    </section>
 
-      <section class="panel" style="margin-top: 24px;">
-        <div class="actions" style="justify-content: space-between; align-items: center;">
-          <div>
-            <h2>Fuel Logs</h2>
-            <p class="note">All fuel logs across users. Use delete if a record is invalid.</p>
-          </div>
-          <button class="ghost" id="refresh-logs" type="button">Refresh</button>
+    <section class="admin-panel">
+      <h2>Global Range</h2>
+      <p class="admin-note">All dashboard KPIs below are calculated from this selected range.</p>
+      <div class="admin-filters">
+        <div class="admin-field">
+          <label for="range-from">From</label>
+          <input id="range-from" type="date" />
         </div>
-        <div style="overflow-x: auto;">
-          <table class="table" id="logs-table">
-            <thead>
-              <tr>
-                <th>User</th>
-                <th>Fuel Type</th>
-                <th>Volume</th>
-                <th>Total</th>
-                <th>Date</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+        <div class="admin-field">
+          <label for="range-to">To</label>
+          <input id="range-to" type="date" />
         </div>
-      </section>
-    </main>
+      </div>
+      <div class="admin-actions-line">
+        <button class="admin-btn" type="button" id="preset-7d">Last 7 days</button>
+        <button class="admin-btn" type="button" id="preset-30d">Last 30 days</button>
+        <button class="admin-btn" type="button" id="preset-90d">Last 90 days</button>
+        <button class="admin-btn" type="button" id="preset-all">All time</button>
+        <button class="admin-btn primary" type="button" id="apply-range">Apply</button>
+        <button class="admin-btn" type="button" id="export-dashboard">Export CSV</button>
+      </div>
+      <div class="admin-status" id="dashboard-status">Ready.</div>
+    </section>
+
+    <section class="admin-grid-cards">
+      <article class="admin-card">
+        <small>Total Users</small>
+        <strong id="k-total-users">0</strong>
+      </article>
+      <article class="admin-card">
+        <small>Active Users (Range)</small>
+        <strong id="k-active-users">0</strong>
+      </article>
+      <article class="admin-card">
+        <small>Total Entries</small>
+        <strong id="k-total-entries">0</strong>
+      </article>
+      <article class="admin-card">
+        <small>Total Spend (Range)</small>
+        <strong id="k-total-spend">INR 0.00</strong>
+      </article>
+      <article class="admin-card">
+        <small>System Health Snapshot</small>
+        <strong id="k-system-health">Healthy</strong>
+      </article>
+    </section>
+
+    <section class="admin-panel">
+      <h2>System Health Details</h2>
+      <div class="admin-kpi-grid">
+        <div class="admin-kpi"><small>Fuel entries</small><strong id="k-fuel-entries">0</strong></div>
+        <div class="admin-kpi"><small>Service entries</small><strong id="k-service-entries">0</strong></div>
+        <div class="admin-kpi"><small>Other entries</small><strong id="k-other-entries">0</strong></div>
+        <div class="admin-kpi"><small>Last activity</small><strong id="k-last-activity">�</strong></div>
+      </div>
+    </section>
   </div>
 
   <script src="native_shell.js"></script>
-  <script type="module" src="admin.js"></script>
+  <script type="module" src="admin_dashboard.js"></script>
 </body>
 </html>
-
-
-
-
-

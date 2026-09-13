@@ -1,6 +1,7 @@
 package com.pratha.vehiwallet.domain.model
 
 data class FuelLogInput(
+    val stationName: String,
     val odometerReading: Double,
     val fuelVolume: Double,
     val fuelPrice: Double,
@@ -10,6 +11,10 @@ data class FuelLogInput(
     val notes: String,
     val fullTank: Boolean,
     val meterLevel: Int?,
+    val meterLevelAfter: Int?,
     val mileageMethod: String,
-    val mileageValue: Double?
+    val gaugeTriggerLevel: Int?,
+    val gaugeTriggerEnabled: Boolean?,
+    val mileageValue: Double?,
+    val dateMillis: Long
 )

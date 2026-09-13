@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet Admin | Data Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-page">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-top-row">
+        <div class="admin-brand">
+          <img src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet" />
+          <span>Vehiwallet Admin</span>
+        </div>
+        <nav class="admin-nav" id="admin-nav-links"></nav>
+        <div class="admin-actions">
+          <span class="admin-badge">Secure Console</span>
+          <button class="admin-btn" type="button" id="admin-logout">Log out</button>
+          <button class="admin-menu-btn" id="admin-menu-btn" type="button" aria-label="Open admin menu">Menu</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="admin-drawer" id="admin-drawer">
+      <div class="backdrop" id="admin-drawer-backdrop"></div>
+      <div class="panel">
+        <strong>Admin Navigation</strong>
+        <div id="admin-drawer-links"></div>
+      </div>
+    </div>
+
+    <section class="admin-heading">
+      <h1 id="admin-page-title">Data Management</h1>
+      <p>Review and safely manage fuel, service, and other records with filters and bulk actions.</p>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Dataset Filters</h2>
+      <div class="admin-filters">
+        <div class="admin-field">
+          <label for="data-user">User</label>
+          <select id="data-user"></select>
+        </div>
+        <div class="admin-field">
+          <label for="data-category">Category</label>
+          <select id="data-category">
+            <option value="all">All</option>
+            <option value="fuel">Fuel</option>
+            <option value="service">Service</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="data-from">From</label>
+          <input id="data-from" type="date" />
+        </div>
+        <div class="admin-field">
+          <label for="data-to">To</label>
+          <input id="data-to" type="date" />
+        </div>
+      </div>
+      <div class="admin-actions-line">
+        <button class="admin-btn primary" id="data-apply" type="button">Apply</button>
+        <button class="admin-btn" id="data-export" type="button">Export CSV</button>
+        <button class="admin-btn" id="data-archive" type="button">Archive Selected</button>
+        <button class="admin-btn danger" id="data-delete" type="button">Delete Selected</button>
+      </div>
+      <div class="admin-status" id="data-status">Ready.</div>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Filtered Records</h2>
+      <p class="admin-note" id="data-count-note">0 records loaded.</p>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="data-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="select-all" /></th>
+              <th>Category</th>
+              <th>User</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Odometer</th>
+              <th>Liters</th>
+              <th>Mileage</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="admin_data.js"></script>
+</body>
+</html>
