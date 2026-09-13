@@ -17,7 +17,8 @@ This file records committed and pushed changes. Update it before every commit or
 
 ### Commit
 
-- Pending: this entry will be completed with the commit hash after the documentation commit is created.
+- `7d68d15` — `docs: add project guide and update log`
+- Push status: pushed to `origin/main`.
 
 ## 2026-09-13 — Fuel logs and application UI overhaul
 
