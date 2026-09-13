@@ -1,123 +1,171 @@
 # Vehiwallet
 
-Vehicle expense tracking platform with web app (`web_app/`) and Android projects (`mobile_android_app/`).
+Vehiwallet is a vehicle expense tracker for recording fuel, service, and other vehicle costs. It provides a Firebase-backed web application and an Android application built from the same web surface with an additional native Jetpack Compose experience.
 
-## Quick Navigation
-- Web app entry: `web_app/index.html`
-- User auth: `web_app/user_auth.html`
-- Dashboard: `web_app/web_page.html`
-- Fuel Fill: `web_app/fuel.html`
-- Service: `web_app/service.html`
-- Other Charges: `web_app/other_charges.html`
-- Analytics: `web_app/analytics.html`
-- Settings: `web_app/settings.html`
-- Profile: `web_app/profile.html`
-- Admin console: `web_app/admin.html`
-- Shared logo: `web_app/assets/logo/vehiwallet-logo.png`
+## Repository
 
-## Repository Layout
-```text
-Vehiwallet/
-  mobile_android_app/          # Android projects (native + web wrapper)
-  qa_tools/                    # QA helper scripts
-  system_app/                  # Legacy python app (kept untouched)
-  web_app/                     # Main production web app
-    test_reports/              # QA evidence and regression reports
-  README.md
-```
+- GitHub: https://github.com/pratham-v0827/Vehiwallet
+- Default branch: `main`
+- Change history: [`update_log.md`](update_log.md)
 
-## Web App Features
-- Firebase Email/Password authentication
-- Role-based admin access
-- Fuel / Service / Other charge tracking
-- Mileage modes: full tank and gauge trigger
-- Dashboard insights + analytics filters/charts
-- User settings (UI/UX and mileage behavior)
+## Product capabilities
 
-## Firebase Collections
+- Email/password authentication and role-aware admin access
+- Fuel entry and history management
+- Searchable and filterable fuel history
+- Fuel entry editing and deletion with dependent mileage recalculation
+- Linked fuel volume, price-per-litre, and total-cost calculations
+- Full-tank and fuel-gauge mileage modes
+- Service and other-charge tracking
+- Dashboard summaries and analytics
+- Profile, settings, help, and issue-reporting flows
+- Responsive web layouts and Android navigation
+- Location-assisted fuel-station lookup
+
+## Architecture
+
+### Web application
+
+The production web app is a framework-free ES-module application in `web_app/`. HTML pages provide route-level screens, JavaScript modules provide screen behavior, and Firebase Auth/Firestore provide authentication and persistence.
+
+Important entry points:
+
+- `web_app/index.html` — application landing/auth entry
+- `web_app/user_auth.html` — login and registration
+- `web_app/web_page.html` — dashboard
+- `web_app/fuel.html` and `web_app/fuel.js` — fuel entry and history
+- `web_app/service.html` and `web_app/service.js` — service tracking
+- `web_app/other_charges.html` and `web_app/other_charges.js` — other costs
+- `web_app/analytics.html` and `web_app/analytics.js` — analytics
+- `web_app/settings.html` and `web_app/settings.js` — preferences
+- `web_app/admin.html` and `web_app/admin*.{html,js}` — administration
+- `web_app/firebase_client.js` — Firebase client configuration
+- `web_app/session_utils.js` — shared session, shell, formatting, and feedback helpers
+- `web_app/styles.css` — shared visual system and responsive styling
+
+### Android
+
+`mobile_android_app/` contains the Capacitor wrapper and the native Android application.
+
+- Capacitor wrapper: `mobile_android_app/android/app/`
+- Native application: `mobile_android_app/android/nativeapp/`
+- Native navigation/screens: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/navigation/`
+- Native state and operations: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/feature/`
+- Domain models and fuel rules: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/domain/`
+- Firebase repositories: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/data/repository/`
+- Shared Compose design system: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/core/designsystem/`
+
+The native app uses Kotlin, Jetpack Compose, Navigation Compose, Hilt, Kotlin coroutines, Firebase Auth/Firestore, and DataStore. The fuel domain engine is centralized in `FuelLogEngine.kt` so pricing synchronization and mileage recalculation do not depend on a particular screen.
+
+## Data model and persistence
+
+Firestore collections currently used by the application:
+
 - `users`
 - `fuel_logs`
 - `service_logs`
 - `other_charges`
 
-## Firestore Security Rules (Baseline)
-Update admin UID before deploy:
+Fuel records may contain legacy or nullable values. New code must render missing historical values safely with a placeholder and must not fabricate data. Schema changes should be additive and backward compatible.
 
-```rules
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == "ADMIN_UID_HERE";
-    }
-    function isSignedIn() {
-      return request.auth != null;
-    }
-    function isOwner() {
-      return isSignedIn() && resource.data.uid == request.auth.uid;
-    }
-    function isOwnerCreate() {
-      return isSignedIn() && request.resource.data.uid == request.auth.uid;
-    }
+Mileage is derived from ordered fuel history according to the user’s configured method. When a fuel record is added, edited, or deleted, dependent mileage values are recalculated and persisted where supported.
 
-    match /users/{userId} {
-      allow read, write: if isAdmin();
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
-    }
+## Local setup
 
-    match /fuel_logs/{logId} {
-      allow create: if isAdmin() || isOwnerCreate();
-      allow read, update, delete: if isAdmin() || isOwner();
-    }
+### Requirements
 
-    match /service_logs/{logId} {
-      allow create: if isAdmin() || isOwnerCreate();
-      allow read, update, delete: if isAdmin() || isOwner();
-    }
+- Git
+- Node.js LTS and npm
+- JDK 17
+- Android SDK/Android Studio for Android builds
+- A configured Firebase project for authenticated data access
 
-    match /other_charges/{logId} {
-      allow create: if isAdmin() || isOwnerCreate();
-      allow read, update, delete: if isAdmin() || isOwner();
-    }
-  }
-}
+Clone the repository and enter it:
+
+```powershell
+git clone https://github.com/pratham-v0827/Vehiwallet.git
+cd Vehiwallet
 ```
 
-## QA Reports and Evidence
-All QA artifacts are in `web_app/test_reports/`.
+The web app is static. Serve `web_app/` with a local web server; do not open Firebase module pages directly from `file://` URLs. For example, use VS Code Live Server or another static server.
 
-Primary files:
-- Latest detailed master report: `web_app/test_reports/2026-02-15/qa_master_summary_report_round4_detailed.md`
-- Latest detailed check suite: `web_app/test_reports/2026-02-15/qa_suite_round4_detailed/`
-- Detailed machine-readable summary: `web_app/test_reports/2026-02-15/qa_round4_detailed_results.json`
-- User cleanup and visibility validation: `web_app/test_reports/2026-02-15/user_cleanup_visibility_fix.md`
-- QA account registry (reusable users): `web_app/test_reports/test_users_registry.json`
+Install Capacitor dependencies:
 
-Previous baselines:
-- Round 3 master: `web_app/test_reports/2026-02-15/qa_master_summary_report_round3.md`
-- Round 3 suite: `web_app/test_reports/2026-02-15/qa_suite_round3/`
-- Round 2 master: `web_app/test_reports/2026-02-15/qa_master_summary_report_round2.md`
-- Round 2 suite: `web_app/test_reports/2026-02-15/qa_suite_round2/`
+```powershell
+cd mobile_android_app
+npm install
+```
 
-## Backup Convention
-Source backups are stored under:
-- `g:\code_backups\vehi_wallet_src_backup_DD_MM_YYYY_HHMMSS`
+Firebase client settings and Firestore rules must be configured for the target environment. Never commit private service-account credentials, signing keys, or local configuration files.
 
-Latest backup for this update:
-- `g:\code_backups\vehi_wallet_src_backup_15_02_2026_175007`
+## Android build
 
-## Build Notes
-### Web
-Deploy `web_app/` to hosting (Vercel recommended).
+From `mobile_android_app/`:
 
-### Android Web Wrapper (Capacitor)
 ```powershell
 npx cap copy android
 cd android
-.\gradlew assembleDebug
+.\gradlew.bat :nativeapp:testDebugUnitTest
+.\gradlew.bat :nativeapp:assembleDebug
 ```
 
-## Next Iterations
-- Continue feature development on web app first.
-- Run regression from `test_users_registry.json` before every release.
-- Keep report set updated in `web_app/test_reports/` and commit with release tags.
+The native debug APK is produced at:
+
+```text
+mobile_android_app/android/nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
+```
+
+The Capacitor wrapper APK, when built, is produced at:
+
+```text
+mobile_android_app/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Release signing is intentionally not assumed. Use only approved repository or CI signing configuration for release builds.
+
+## Testing and quality checks
+
+Before committing a change, run the checks that apply to the touched area:
+
+```powershell
+node --check web_app/fuel.js
+git diff --check
+cd mobile_android_app/android
+.\gradlew.bat :nativeapp:testDebugUnitTest :nativeapp:assembleDebug
+```
+
+Manual regression should cover authentication, dashboard navigation, fuel add/edit/delete, search and filters, pricing calculations, mileage recalculation, legacy records, settings, analytics, service, other charges, and responsive layouts. QA evidence belongs under `web_app/test_reports/`.
+
+## Git workflow
+
+Keep commits focused and descriptive. Before committing:
+
+1. Inspect `git status` and preserve unrelated user changes.
+2. Run relevant tests, syntax checks, and builds.
+3. Review the complete diff for secrets, debug code, generated artifacts, and accidental deletions.
+4. Add a dated entry to [`update_log.md`](update_log.md) describing the actual change and verification.
+5. Commit with a meaningful message.
+6. Push the current branch and confirm its upstream status.
+
+Example:
+
+```powershell
+git status
+git add README.md update_log.md <changed-files>
+git commit -m "feat(fuel): improve historical entry management"
+git push origin main
+git status --short --branch
+```
+
+Do not force-push or discard changes that were not created for the current task.
+
+## Security and data safety
+
+- Do not commit API secrets, Firebase service-account files, keystores, passwords, or tokens.
+- Preserve existing Firestore data and support nullable legacy fields.
+- Keep authorization enforced by Firebase rules; client-side role checks are not a security boundary.
+- Review generated APKs and build outputs before staging them.
+
+## Project status
+
+The latest completed overhaul is documented in [`update_log.md`](update_log.md). Known limitations and unverified checks must be recorded there instead of being implied as complete.
