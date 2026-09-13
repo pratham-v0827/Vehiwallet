@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehiwallet Admin | Server Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body class="admin-page">
+  <div class="admin-shell">
+    <header class="admin-topbar">
+      <div class="admin-top-row">
+        <div class="admin-brand">
+          <img src="assets/logo/vehiwallet-logo.png" alt="Vehiwallet" />
+          <span>Vehiwallet Admin</span>
+        </div>
+        <nav class="admin-nav" id="admin-nav-links"></nav>
+        <div class="admin-actions">
+          <span class="admin-badge">Secure Console</span>
+          <button class="admin-btn" type="button" id="admin-logout">Log out</button>
+          <button class="admin-menu-btn" id="admin-menu-btn" type="button" aria-label="Open admin menu">Menu</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="admin-drawer" id="admin-drawer">
+      <div class="backdrop" id="admin-drawer-backdrop"></div>
+      <div class="panel">
+        <strong>Admin Navigation</strong>
+        <div id="admin-drawer-links"></div>
+      </div>
+    </div>
+
+    <section class="admin-heading">
+      <h1 id="admin-page-title">Server Analytics</h1>
+      <p>Combined live application metrics and configurable infrastructure snapshots with Spark plan tracking.</p>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Live Monitoring Snapshot</h2>
+      <p class="admin-note">Computed from real Firestore dataset and request timings available at admin client layer.</p>
+      <div class="admin-kpi-grid">
+        <div class="admin-kpi"><small>Request rate (last hour)</small><strong id="m-request-rate">0 / hr</strong></div>
+        <div class="admin-kpi"><small>Error rate (4xx+5xx)</small><strong id="m-error-rate">0%</strong></div>
+        <div class="admin-kpi"><small>Query latency (avg)</small><strong id="m-query-latency">0 ms</strong></div>
+        <div class="admin-kpi"><small>Storage growth (entries)</small><strong id="m-storage-growth">0</strong></div>
+      </div>
+      <div class="admin-actions-line">
+        <button class="admin-btn" id="server-refresh" type="button">Refresh Live Metrics</button>
+      </div>
+    </section>
+
+    <section class="admin-two-col">
+      <section class="admin-panel">
+        <h2>Manual System Metrics</h2>
+        <p class="admin-note">CPU/Memory/Disk/Network/Uptime are configurable when not directly available on client-hosted stack.</p>
+        <form id="system-metrics-form">
+          <div class="admin-row">
+            <div class="admin-field"><label>CPU usage (%)</label><input name="cpu_usage" type="number" min="0" max="100" step="0.1" /></div>
+            <div class="admin-field"><label>Memory usage (%)</label><input name="memory_usage" type="number" min="0" max="100" step="0.1" /></div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field"><label>Disk usage (%)</label><input name="disk_usage" type="number" min="0" max="100" step="0.1" /></div>
+            <div class="admin-field"><label>Network I/O (MB/s)</label><input name="network_io" type="number" min="0" step="0.1" /></div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field"><label>Uptime (hours)</label><input name="uptime_hours" type="number" min="0" step="0.1" /></div>
+            <div class="admin-field"><label>DB connection count</label><input name="db_connection_count" type="number" min="0" step="1" /></div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field"><label>Response p50 (ms)</label><input name="response_p50" type="number" min="0" step="1" /></div>
+            <div class="admin-field"><label>Response p95 (ms)</label><input name="response_p95" type="number" min="0" step="1" /></div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field"><label>Response p99 (ms)</label><input name="response_p99" type="number" min="0" step="1" /></div>
+            <div class="admin-field"><label>Slow endpoints (CSV)</label><input name="slow_endpoints" type="text" placeholder="/analytics,/admin/data" /></div>
+          </div>
+          <div class="admin-actions-line">
+            <button class="admin-btn primary" type="submit">Save Monitoring Settings</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="admin-panel">
+        <h2>Spark Plan Limits</h2>
+        <p class="admin-note">If platform APIs do not expose exact limits, manage them here and compare usage.</p>
+        <form id="spark-plan-form">
+          <div class="admin-row">
+            <div class="admin-field"><label>Storage limit (MB)</label><input name="storage_limit_mb" type="number" min="0" step="1" /></div>
+            <div class="admin-field"><label>Storage used (MB)</label><input name="storage_used_mb" type="number" min="0" step="1" /></div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field"><label>Request limit / day</label><input name="request_limit_day" type="number" min="0" step="1" /></div>
+            <div class="admin-field"><label>Requests used / day</label><input name="requests_used_day" type="number" min="0" step="1" /></div>
+          </div>
+          <div class="admin-row">
+            <div class="admin-field"><label>Bandwidth limit (GB)</label><input name="bandwidth_limit_gb" type="number" min="0" step="0.1" /></div>
+            <div class="admin-field"><label>Bandwidth used (GB)</label><input name="bandwidth_used_gb" type="number" min="0" step="0.1" /></div>
+          </div>
+          <div class="admin-actions-line">
+            <button class="admin-btn primary" type="submit">Save Spark Limits</button>
+            <button class="admin-btn" type="button" id="spark-export">Export Usage CSV</button>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <section class="admin-panel">
+      <h2>Error Logs & Alerts</h2>
+      <div class="admin-filters">
+        <div class="admin-field">
+          <label for="log-severity">Severity</label>
+          <select id="log-severity">
+            <option value="all">All</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="admin-actions-line">
+        <button class="admin-btn" type="button" id="logs-refresh">Refresh Logs</button>
+        <button class="admin-btn" type="button" id="logs-export">Export Logs CSV</button>
+      </div>
+      <div class="admin-log" id="server-log-list"></div>
+      <div class="admin-status" id="server-status">Ready.</div>
+    </section>
+  </div>
+
+  <script src="native_shell.js"></script>
+  <script type="module" src="admin_server.js"></script>
+</body>
+</html>

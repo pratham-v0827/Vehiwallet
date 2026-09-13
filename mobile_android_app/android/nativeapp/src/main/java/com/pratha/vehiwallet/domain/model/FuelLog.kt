@@ -5,6 +5,7 @@ data class FuelLog(
     val uid: String,
     val userName: String,
     val userEmail: String,
+    val stationName: String,
     val odometerReading: Double,
     val fuelVolume: Double,
     val fuelPrice: Double,
@@ -14,7 +15,10 @@ data class FuelLog(
     val notes: String,
     val fullTank: Boolean,
     val meterLevel: Int?,
+    val meterLevelAfter: Int?,
     val mileageMethod: String,
+    val gaugeTriggerLevel: Int?,
+    val gaugeTriggerEnabled: Boolean?,
     val mileageValue: Double?,
     val dateMillis: Long
 )

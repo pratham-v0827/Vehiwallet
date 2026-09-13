@@ -14,6 +14,7 @@ data class ProfileUiState(
     val fuelGaugeTrigger: String = "1",
     val gaugeTriggerEnabled: Boolean = true,
     val status: String = "active",
+    val isPreviewMode: Boolean = false,
     val message: String? = null,
     val isError: Boolean = false,
     val forceLogout: Boolean = false

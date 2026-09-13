@@ -3,6 +3,7 @@ package com.pratha.vehiwallet.feature.admin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pratha.vehiwallet.core.common.AppConstants
+import com.pratha.vehiwallet.domain.model.FuelLogEngine
 import com.pratha.vehiwallet.domain.model.UserProfile
 import com.pratha.vehiwallet.domain.repository.AdminRepository
 import com.pratha.vehiwallet.domain.repository.AuthRepository
@@ -146,9 +147,23 @@ class AdminViewModel @Inject constructor(
     }
 
     fun deleteLog(logId: String) {
+        val state = uiState.value
+        val targetLog = state.logs.firstOrNull { it.id == logId }
         viewModelScope.launch {
             runCatching {
-                fuelLogRepository.deleteFuelLog(logId)
+                if (targetLog != null) {
+                    val profile = userRepository.getUserProfile(targetLog.uid)
+                    val remainingUserLogs = state.logs.filter { it.uid == targetLog.uid && it.id != logId }
+                    val recalculated = FuelLogEngine.recalculateMileage(
+                        logs = remainingUserLogs,
+                        defaultGaugeTrigger = profile?.fuelGaugeTrigger ?: 1,
+                        defaultGaugeEnabled = profile?.gaugeTriggerEnabled != false
+                    )
+                    fuelLogRepository.deleteFuelLog(logId)
+                    fuelLogRepository.upsertFuelLogs(recalculated)
+                } else {
+                    fuelLogRepository.deleteFuelLog(logId)
+                }
             }.onSuccess {
                 updateState { it.copy(message = "Fuel log deleted.", isError = false) }
                 refresh()

@@ -1,4 +1,4 @@
-import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
+﻿import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, money, requireUser } from "./session_utils.js";
 
@@ -29,12 +29,23 @@ const ids = {
   cmpMonth: document.getElementById("cmp-month"),
   cmpYear: document.getElementById("cmp-year"),
   cmpRatio: document.getElementById("cmp-ratio"),
-  alerts: document.getElementById("high-spend-alerts"),
-  trendMonthlyExpense: document.getElementById("trend-monthly-expense"),
-  trendYearlyExpense: document.getElementById("trend-yearly-expense"),
-  trendMileage: document.getElementById("trend-mileage"),
-  trendCostPerKm: document.getElementById("trend-cost-per-km"),
-  trendCategoryCompare: document.getElementById("trend-category-compare")
+  alerts: document.getElementById("high-spend-alerts")
+};
+
+const chartCanvases = {
+  monthlyExpense: document.getElementById("chart-monthly-expense"),
+  yearlyExpense: document.getElementById("chart-yearly-expense"),
+  mileage: document.getElementById("chart-mileage"),
+  costPerKm: document.getElementById("chart-cost-per-km"),
+  category: document.getElementById("chart-category")
+};
+
+const chartRefs = {
+  monthlyExpense: null,
+  yearlyExpense: null,
+  mileage: null,
+  costPerKm: null,
+  category: null
 };
 
 const state = {
@@ -43,6 +54,9 @@ const state = {
   allService: [],
   allOther: []
 };
+
+const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const fmtDateInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 const toEpoch = (value) => {
   if (!value) return 0;
@@ -57,9 +71,11 @@ const toEpoch = (value) => {
 };
 
 const toMillis = (entry) => toEpoch(entry?.date) || toEpoch(entry?.createdAt);
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-const safeNum = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const fmtDateInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const monthKey = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+const yearKey = (ts) => String(new Date(ts).getFullYear());
 
 function parseRange() {
   const from = ids.fromDate.value ? new Date(`${ids.fromDate.value}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
@@ -75,47 +91,16 @@ function selectedCategories() {
   };
 }
 
-function applyRange(rows, range) {
-  return rows.filter((x) => {
-    const t = toMillis(x);
-    return t >= range.from && t <= range.to;
-  });
-}
-
-function monthKey(ts) {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function yearKey(ts) {
-  return String(new Date(ts).getFullYear());
-}
+const applyRange = (rows, range) => rows.filter((x) => {
+  const t = toMillis(x);
+  return t >= range.from && t <= range.to;
+});
 
 function monthsBetween(from, to) {
   if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return 1;
   const a = new Date(from);
   const b = new Date(to);
-  const count = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + 1;
-  return Math.max(1, count);
-}
-
-function renderBars(container, points, formatter, emptyLabel = "No data available.") {
-  container.innerHTML = "";
-  if (!points.length) {
-    container.innerHTML = `<div class="empty-state">${emptyLabel}</div>`;
-    return;
-  }
-  const max = Math.max(...points.map((p) => p.value), 1);
-  points.forEach((point) => {
-    const row = document.createElement("div");
-    row.className = "trend-row";
-    row.innerHTML = `
-      <span>${point.label}</span>
-      <div class="trend-bar-wrap"><div class="trend-bar" style="width:${Math.max(6, (point.value / max) * 100)}%"></div></div>
-      <strong>${formatter(point.value)}</strong>
-    `;
-    container.appendChild(row);
-  });
+  return Math.max(1, (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + 1);
 }
 
 function pctChange(current, previous) {
@@ -141,12 +126,13 @@ function computeAnalytics() {
   const otherExpense = other.reduce((s, x) => s + safeNum(x.amount), 0);
   const totalExpense = fuelExpense + serviceExpense + otherExpense;
 
-  const sortedFuelByOdo = [...fuel]
+  const sortedFuel = [...fuel]
     .map((x) => ({ ...x, odometer_reading: safeNum(x.odometer_reading), t: toMillis(x) }))
     .filter((x) => x.odometer_reading > 0)
     .sort((a, b) => a.t - b.t);
-  const totalDistance = sortedFuelByOdo.length >= 2
-    ? Math.max(0, sortedFuelByOdo[sortedFuelByOdo.length - 1].odometer_reading - sortedFuelByOdo[0].odometer_reading)
+
+  const totalDistance = sortedFuel.length >= 2
+    ? Math.max(0, sortedFuel[sortedFuel.length - 1].odometer_reading - sortedFuel[0].odometer_reading)
     : 0;
 
   const mileageRows = fuel.map((x) => safeNum(x.mileage_value)).filter((x) => x > 0);
@@ -157,10 +143,6 @@ function computeAnalytics() {
     Number.isFinite(range.from) ? range.from : Math.min(...[...fuel, ...service, ...other].map(toMillis).filter((x) => x > 0), Date.now()),
     Number.isFinite(range.to) ? range.to : Date.now()
   );
-  const avgMonthlyExpense = totalExpense / monthCount;
-
-  const fuelFillCount = fuel.length;
-  const serviceCount = service.length;
 
   return {
     range,
@@ -175,23 +157,10 @@ function computeAnalytics() {
     totalDistance,
     avgMileage,
     costPerKm,
-    avgMonthlyExpense,
-    fuelFillCount,
-    serviceCount
+    avgMonthlyExpense: totalExpense / monthCount,
+    fuelFillCount: fuel.length,
+    serviceCount: service.length
   };
-}
-
-function renderKpis(model) {
-  ids.kTotalExpense.textContent = money(model.totalExpense);
-  ids.kFuelExpense.textContent = money(model.fuelExpense);
-  ids.kServiceExpense.textContent = money(model.serviceExpense);
-  ids.kOtherExpense.textContent = money(model.otherExpense);
-  ids.kAvgMonthly.textContent = money(model.avgMonthlyExpense);
-  ids.kAvgMileage.textContent = model.avgMileage ? `${model.avgMileage.toFixed(2)} km/L` : "NA";
-  ids.kCostPerKm.textContent = model.costPerKm ? `${money(model.costPerKm)} / km` : "NA";
-  ids.kDistance.textContent = `${model.totalDistance.toFixed(0)} km`;
-  ids.kFuelFills.textContent = String(model.fuelFillCount);
-  ids.kServices.textContent = String(model.serviceCount);
 }
 
 function buildMonthlyExpenseTrend(model) {
@@ -204,8 +173,7 @@ function buildMonthlyExpenseTrend(model) {
       const d = new Date(t);
       buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), value: 0 });
     }
-    const amount = safeNum(row.fuel_total_cost) + safeNum(row.amount);
-    buckets.get(key).value += amount;
+    buckets.get(key).value += safeNum(row.fuel_total_cost) + safeNum(row.amount);
   });
   return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => v);
 }
@@ -217,8 +185,7 @@ function buildYearlyExpenseTrend(model) {
     if (!t) return;
     const key = yearKey(t);
     if (!buckets.has(key)) buckets.set(key, { label: key, value: 0 });
-    const amount = safeNum(row.fuel_total_cost) + safeNum(row.amount);
-    buckets.get(key).value += amount;
+    buckets.get(key).value += safeNum(row.fuel_total_cost) + safeNum(row.amount);
   });
   return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => v);
 }
@@ -227,9 +194,8 @@ function buildMileageTrend(model) {
   const buckets = new Map();
   model.fuel.forEach((row) => {
     const t = toMillis(row);
-    if (!t) return;
     const mileage = safeNum(row.mileage_value);
-    if (!mileage) return;
+    if (!t || !mileage) return;
     const key = monthKey(t);
     if (!buckets.has(key)) {
       const d = new Date(t);
@@ -247,15 +213,19 @@ function buildMileageTrend(model) {
 
 function buildCostPerKmTrend(model) {
   const buckets = new Map();
-  model.fuel.forEach((row) => {
-    const t = toMillis(row);
-    if (!t) return;
+  const ensureBucket = (t) => {
     const key = monthKey(t);
     if (!buckets.has(key)) {
       const d = new Date(t);
       buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), cost: 0, minOdo: null, maxOdo: null });
     }
-    const b = buckets.get(key);
+    return buckets.get(key);
+  };
+
+  model.fuel.forEach((row) => {
+    const t = toMillis(row);
+    if (!t) return;
+    const b = ensureBucket(t);
     b.cost += safeNum(row.fuel_total_cost);
     const odo = safeNum(row.odometer_reading);
     if (odo > 0) {
@@ -263,31 +233,50 @@ function buildCostPerKmTrend(model) {
       b.maxOdo = b.maxOdo === null ? odo : Math.max(b.maxOdo, odo);
     }
   });
+
   model.service.forEach((row) => {
     const t = toMillis(row);
     if (!t) return;
-    const key = monthKey(t);
-    if (!buckets.has(key)) {
-      const d = new Date(t);
-      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), cost: 0, minOdo: null, maxOdo: null });
-    }
-    buckets.get(key).cost += safeNum(row.amount);
+    ensureBucket(t).cost += safeNum(row.amount);
   });
+
   model.other.forEach((row) => {
     const t = toMillis(row);
     if (!t) return;
-    const key = monthKey(t);
-    if (!buckets.has(key)) {
-      const d = new Date(t);
-      buckets.set(key, { label: d.toLocaleString("en-IN", { month: "short", year: "2-digit" }), cost: 0, minOdo: null, maxOdo: null });
-    }
-    buckets.get(key).cost += safeNum(row.amount);
+    ensureBucket(t).cost += safeNum(row.amount);
   });
 
   return [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => {
     const distance = v.minOdo !== null && v.maxOdo !== null ? Math.max(0, v.maxOdo - v.minOdo) : 0;
     return { label: v.label, value: distance > 0 ? v.cost / distance : 0 };
   });
+}
+
+function destroyChart(key) {
+  if (chartRefs[key]) {
+    chartRefs[key].destroy();
+    chartRefs[key] = null;
+  }
+}
+
+function renderChart(key, cfg) {
+  destroyChart(key);
+  const canvas = chartCanvases[key];
+  if (!canvas || typeof window.Chart === "undefined") return;
+  chartRefs[key] = new window.Chart(canvas, cfg);
+}
+
+function renderKpis(model) {
+  ids.kTotalExpense.textContent = money(model.totalExpense);
+  ids.kFuelExpense.textContent = money(model.fuelExpense);
+  ids.kServiceExpense.textContent = money(model.serviceExpense);
+  ids.kOtherExpense.textContent = money(model.otherExpense);
+  ids.kAvgMonthly.textContent = money(model.avgMonthlyExpense);
+  ids.kAvgMileage.textContent = model.avgMileage ? `${model.avgMileage.toFixed(2)} km/L` : "NA";
+  ids.kCostPerKm.textContent = model.costPerKm ? `${money(model.costPerKm)} / km` : "NA";
+  ids.kDistance.textContent = `${model.totalDistance.toFixed(0)} km`;
+  ids.kFuelFills.textContent = String(model.fuelFillCount);
+  ids.kServices.textContent = String(model.serviceCount);
 }
 
 function renderComparisons(model) {
@@ -318,9 +307,7 @@ function renderComparisons(model) {
 
   ids.cmpMonth.textContent = `${money(thisMonth)} vs ${money(lastMonth)} (${pctChange(thisMonth, lastMonth)})`;
   ids.cmpYear.textContent = `${money(thisYear)} vs ${money(lastYear)} (${pctChange(thisYear, lastYear)})`;
-  ids.cmpRatio.textContent = model.serviceExpense > 0
-    ? `${(model.fuelExpense / model.serviceExpense).toFixed(2)} : 1`
-    : "NA";
+  ids.cmpRatio.textContent = model.serviceExpense > 0 ? `${(model.fuelExpense / model.serviceExpense).toFixed(2)} : 1` : "NA";
 }
 
 function renderAlerts(model) {
@@ -352,22 +339,93 @@ function renderAlerts(model) {
   });
 }
 
-function renderTrends(model) {
+function renderCharts(model) {
   const monthlyExpense = buildMonthlyExpenseTrend(model);
   const yearlyExpense = buildYearlyExpenseTrend(model);
-  const mileageTrend = buildMileageTrend(model);
-  const costPerKmTrend = buildCostPerKmTrend(model);
-  const categoryCompare = [
+  const mileage = buildMileageTrend(model);
+  const costPerKm = buildCostPerKmTrend(model);
+  const categoryData = [
     { label: "Fuel", value: model.fuelExpense },
     { label: "Service", value: model.serviceExpense },
     { label: "Other", value: model.otherExpense }
-  ].filter((x) => x.value > 0);
+  ];
 
-  renderBars(ids.trendMonthlyExpense, monthlyExpense, (v) => money(v));
-  renderBars(ids.trendYearlyExpense, yearlyExpense, (v) => money(v));
-  renderBars(ids.trendMileage, mileageTrend, (v) => `${v.toFixed(2)} km/L`);
-  renderBars(ids.trendCostPerKm, costPerKmTrend, (v) => (v > 0 ? `${money(v)} / km` : "NA"));
-  renderBars(ids.trendCategoryCompare, categoryCompare, (v) => money(v));
+  const commonLine = {
+    tension: 0.3,
+    borderWidth: 2,
+    pointRadius: 3,
+    fill: true
+  };
+
+  renderChart("monthlyExpense", {
+    type: "line",
+    data: {
+      labels: monthlyExpense.map((x) => x.label),
+      datasets: [{
+        label: "Monthly Expense",
+        data: monthlyExpense.map((x) => x.value),
+        borderColor: "#0e6e6a",
+        backgroundColor: "rgba(14,110,106,0.18)",
+        ...commonLine
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  renderChart("yearlyExpense", {
+    type: "bar",
+    data: {
+      labels: yearlyExpense.map((x) => x.label),
+      datasets: [{
+        label: "Yearly Expense",
+        data: yearlyExpense.map((x) => x.value),
+        backgroundColor: ["#0e6e6a", "#1f8f89", "#3aa8a0", "#67bdb7"]
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  renderChart("mileage", {
+    type: "line",
+    data: {
+      labels: mileage.map((x) => x.label),
+      datasets: [{
+        label: "Mileage (km/L)",
+        data: mileage.map((x) => x.value),
+        borderColor: "#ff8b3d",
+        backgroundColor: "rgba(255,139,61,0.18)",
+        ...commonLine
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  renderChart("costPerKm", {
+    type: "line",
+    data: {
+      labels: costPerKm.map((x) => x.label),
+      datasets: [{
+        label: "Cost per km",
+        data: costPerKm.map((x) => x.value),
+        borderColor: "#34495e",
+        backgroundColor: "rgba(52,73,94,0.16)",
+        ...commonLine
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  renderChart("category", {
+    type: "pie",
+    data: {
+      labels: categoryData.map((x) => x.label),
+      datasets: [{
+        data: categoryData.map((x) => x.value),
+        backgroundColor: ["#0e6e6a", "#ff8b3d", "#8f6a4c"]
+      }]
+    },
+    options: { plugins: { legend: { position: "bottom" } } }
+  });
 }
 
 function renderAll() {
@@ -375,7 +433,7 @@ function renderAll() {
   renderKpis(model);
   renderComparisons(model);
   renderAlerts(model);
-  renderTrends(model);
+  renderCharts(model);
 }
 
 function setPreset(days) {
@@ -396,42 +454,38 @@ function setAllTime() {
     renderAll();
     return;
   }
-  const min = new Date(Math.min(...times));
-  const max = new Date(Math.max(...times));
-  ids.fromDate.value = fmtDateInput(min);
-  ids.toDate.value = fmtDateInput(max);
+  ids.fromDate.value = fmtDateInput(new Date(Math.min(...times)));
+  ids.toDate.value = fmtDateInput(new Date(Math.max(...times)));
   renderAll();
 }
 
 function csvEscape(v) {
   const s = String(v ?? "");
-  if (s.includes(",") || s.includes("\"") || s.includes("\n")) {
-    return `"${s.replace(/"/g, "\"\"")}"`;
-  }
+  if (s.includes(",") || s.includes("\"") || s.includes("\n")) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
 
 function exportCsv() {
   const model = computeAnalytics();
-  const range = parseRange();
-  const rows = [];
-  rows.push(["metric", "value"]);
-  rows.push(["total_expense", model.totalExpense.toFixed(2)]);
-  rows.push(["fuel_expense", model.fuelExpense.toFixed(2)]);
-  rows.push(["service_expense", model.serviceExpense.toFixed(2)]);
-  rows.push(["other_expense", model.otherExpense.toFixed(2)]);
-  rows.push(["avg_monthly_expense", model.avgMonthlyExpense.toFixed(2)]);
-  rows.push(["avg_mileage", model.avgMileage ? model.avgMileage.toFixed(3) : "NA"]);
-  rows.push(["cost_per_km", model.costPerKm ? model.costPerKm.toFixed(3) : "NA"]);
-  rows.push(["total_distance_km", model.totalDistance.toFixed(2)]);
-  rows.push(["fuel_fills", model.fuelFillCount]);
-  rows.push(["service_count", model.serviceCount]);
-  rows.push([]);
-  rows.push(["section", "type", "timestamp", "amount", "odometer", "mileage", "details"]);
+  const rows = [
+    ["metric", "value"],
+    ["total_expense", model.totalExpense.toFixed(2)],
+    ["fuel_expense", model.fuelExpense.toFixed(2)],
+    ["service_expense", model.serviceExpense.toFixed(2)],
+    ["other_expense", model.otherExpense.toFixed(2)],
+    ["avg_monthly_expense", model.avgMonthlyExpense.toFixed(2)],
+    ["avg_mileage", model.avgMileage ? model.avgMileage.toFixed(3) : "NA"],
+    ["cost_per_km", model.costPerKm ? model.costPerKm.toFixed(3) : "NA"],
+    ["total_distance_km", model.totalDistance.toFixed(2)],
+    ["fuel_fills", model.fuelFillCount],
+    ["service_count", model.serviceCount],
+    [],
+    ["section", "type", "timestamp", "amount", "odometer", "mileage", "details"]
+  ];
 
-  const pushRow = (section, type, item, amount, odometer = "", mileage = "", details = "") => {
+  const pushRow = (type, item, amount, odometer = "", mileage = "", details = "") => {
     rows.push([
-      section,
+      "entries",
       type,
       new Date(toMillis(item)).toISOString(),
       Number(amount).toFixed(2),
@@ -440,23 +494,21 @@ function exportCsv() {
       details
     ]);
   };
-  model.fuel.forEach((x) => pushRow("entries", "fuel", x, safeNum(x.fuel_total_cost), safeNum(x.odometer_reading), safeNum(x.mileage_value) || "", x.location || ""));
-  model.service.forEach((x) => pushRow("entries", "service", x, safeNum(x.amount), safeNum(x.odometer), "", x.station_name || ""));
-  model.other.forEach((x) => pushRow("entries", "other", x, safeNum(x.amount), "", "", x.category_name || ""));
+
+  model.fuel.forEach((x) => pushRow("fuel", x, safeNum(x.fuel_total_cost), safeNum(x.odometer_reading), safeNum(x.mileage_value) || "", x.location || ""));
+  model.service.forEach((x) => pushRow("service", x, safeNum(x.amount), safeNum(x.odometer), "", x.station_name || ""));
+  model.other.forEach((x) => pushRow("other", x, safeNum(x.amount), "", "", x.category_name || ""));
 
   const csv = rows.map((r) => r.map(csvEscape).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const f = ids.fromDate.value || "start";
-  const t = ids.toDate.value || "end";
   a.href = url;
-  a.download = `vehiwallet_analytics_${f}_to_${t}.csv`;
+  a.download = `vehiwallet_analytics_${ids.fromDate.value || "start"}_to_${ids.toDate.value || "end"}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  void range;
 }
 
 function bindEvents() {
@@ -468,6 +520,7 @@ function bindEvents() {
       renderAll();
     });
   });
+
   ids.preset30d.addEventListener("click", () => setPreset(30));
   ids.preset90d.addEventListener("click", () => setPreset(90));
   ids.preset1y.addEventListener("click", () => setPreset(365));

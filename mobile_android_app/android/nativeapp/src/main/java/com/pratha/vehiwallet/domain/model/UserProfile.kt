@@ -13,5 +13,6 @@ data class UserProfile(
     val mileageMethod: String = "full_tank",
     val fuelGaugeTrigger: Int = 1,
     val gaugeTriggerEnabled: Boolean = true,
-    val status: String = "active"
+    val status: String = "active",
+    val previewMode: Boolean = false
 )

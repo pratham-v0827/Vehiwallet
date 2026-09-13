@@ -14,8 +14,13 @@ data class DashboardUiState(
     val serviceLogs: List<ServiceLog> = emptyList(),
     val otherCharges: List<OtherCharge> = emptyList(),
     val stats: DashboardStats = DashboardStats(),
+    val isPreviewMode: Boolean = false,
+    val mileageMethod: String = "full_tank",
+    val fuelGaugeTrigger: Int = 1,
+    val gaugeTriggerEnabled: Boolean = true,
 
     val odometerReading: String = "",
+    val fuelDateMillis: Long = 0L,
     val fuelVolume: String = "",
     val fuelPrice: String = "",
     val fuelTotalCost: String = "",
@@ -23,6 +28,9 @@ data class DashboardUiState(
     val notes: String = "",
     val fullTank: Boolean = false,
     val meterLevel: String = "",
+    val meterLevelAfter: String = "",
+    val editingFuelLogId: String? = null,
+    val draftMileageValue: Double? = null,
 
     val serviceStation: String = "",
     val serviceOdometer: String = "",

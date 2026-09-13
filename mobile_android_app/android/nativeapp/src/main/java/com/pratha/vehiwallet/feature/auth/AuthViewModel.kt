@@ -2,6 +2,8 @@ package com.pratha.vehiwallet.feature.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import android.os.Build
+import com.pratha.vehiwallet.core.common.AppDiagnostics
 import com.pratha.vehiwallet.core.common.AppConstants
 import com.pratha.vehiwallet.core.preferences.SessionPreferences
 import com.pratha.vehiwallet.domain.model.UserProfile
@@ -65,6 +67,20 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun loginPreviewUser() {
+        updateState {
+            it.copy(
+                mode = AuthMode.LOGIN,
+                email = AppConstants.PREVIEW_EMAIL,
+                password = AppConstants.PREVIEW_PASSWORD,
+                rememberMe = false,
+                message = null,
+                isError = false
+            )
+        }
+        login(AppConstants.PREVIEW_EMAIL, AppConstants.PREVIEW_PASSWORD)
+    }
+
     private fun login(email: String, password: String) {
         if (password.isBlank()) {
             updateState { it.copy(message = "Password is required.", isError = true) }
@@ -76,6 +92,15 @@ class AuthViewModel @Inject constructor(
             runCatching {
                 sessionPreferences.setRememberMe(uiState.value.rememberMe)
                 val session = authRepository.signIn(email, password)
+                val installId = sessionPreferences.getOrCreateInstallId()
+                userRepository.updateAppActivity(
+                    uid = session.uid,
+                    source = "app",
+                    installId = installId,
+                    deviceSummary = "Android ${Build.VERSION.RELEASE} | ${Build.MANUFACTURER} ${Build.MODEL}",
+                    deviceModel = Build.MODEL ?: "Unknown",
+                    userAgent = "Native Android App"
+                )
                 if (session.uid == AppConstants.ADMIN_UID) {
                     AuthSuccessRoute.ADMIN
                 } else {
@@ -96,6 +121,7 @@ class AuthViewModel @Inject constructor(
                     )
                 }
             }.onFailure { err ->
+                AppDiagnostics.error("Login failure: ${err.message}", page = "auth")
                 updateState {
                     it.copy(
                         isLoading = false,
@@ -124,6 +150,7 @@ class AuthViewModel @Inject constructor(
             runCatching {
                 sessionPreferences.setRememberMe(true)
                 val session = authRepository.register(email, state.password)
+                val installId = sessionPreferences.getOrCreateInstallId()
                 userRepository.upsertUserProfile(
                     UserProfile(
                         uid = session.uid,
@@ -138,6 +165,14 @@ class AuthViewModel @Inject constructor(
                         status = "active"
                     )
                 )
+                userRepository.updateAppActivity(
+                    uid = session.uid,
+                    source = "app",
+                    installId = installId,
+                    deviceSummary = "Android ${Build.VERSION.RELEASE} | ${Build.MANUFACTURER} ${Build.MODEL}",
+                    deviceModel = Build.MODEL ?: "Unknown",
+                    userAgent = "Native Android App"
+                )
                 AuthSuccessRoute.DASHBOARD
             }.onSuccess { route ->
                 updateState {
@@ -149,6 +184,7 @@ class AuthViewModel @Inject constructor(
                     )
                 }
             }.onFailure { err ->
+                AppDiagnostics.error("Registration failure: ${err.message}", page = "auth")
                 updateState {
                     it.copy(
                         isLoading = false,

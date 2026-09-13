@@ -1,0 +1,76 @@
+{
+  "run_at": "2026-02-16T17:31:02.299Z",
+  "base_url": "http://127.0.0.1:4173",
+  "admin_login": "admin001@fueltracker.local",
+  "pass": 11,
+  "total": 11,
+  "overall": "PASS",
+  "results": [
+    {
+      "name": "Login as admin",
+      "status": "PASS",
+      "details": "Redirected to http://127.0.0.1:4173/admin.html",
+      "ts": "2026-02-16T17:31:06.722Z"
+    },
+    {
+      "name": "Admin Dashboard page load",
+      "status": "PASS",
+      "details": "Found selector #k-total-users",
+      "ts": "2026-02-16T17:31:06.768Z"
+    },
+    {
+      "name": "User Management page load",
+      "status": "PASS",
+      "details": "Found selector #users-table tbody",
+      "ts": "2026-02-16T17:31:08.377Z"
+    },
+    {
+      "name": "User Analytics page load",
+      "status": "PASS",
+      "details": "Found selector #chart-entries",
+      "ts": "2026-02-16T17:31:08.462Z"
+    },
+    {
+      "name": "Data Management page load",
+      "status": "PASS",
+      "details": "Found selector #data-table tbody",
+      "ts": "2026-02-16T17:31:09.671Z"
+    },
+    {
+      "name": "App Analytics page load",
+      "status": "PASS",
+      "details": "Found selector #device-table tbody",
+      "ts": "2026-02-16T17:31:10.570Z"
+    },
+    {
+      "name": "Server Analytics page load",
+      "status": "PASS",
+      "details": "Found selector #system-metrics-form",
+      "ts": "2026-02-16T17:31:10.613Z"
+    },
+    {
+      "name": "User filters + CSV trigger",
+      "status": "PASS",
+      "details": "Search/status filters applied and export clicked",
+      "ts": "2026-02-16T17:31:10.692Z"
+    },
+    {
+      "name": "Analytics filters + CSV trigger",
+      "status": "PASS",
+      "details": "Category filter applied and export clicked",
+      "ts": "2026-02-16T17:31:10.872Z"
+    },
+    {
+      "name": "Data filters + CSV trigger",
+      "status": "PASS",
+      "details": "Category filter applied and export clicked",
+      "ts": "2026-02-16T17:31:10.987Z"
+    },
+    {
+      "name": "Server analytics actions",
+      "status": "PASS",
+      "details": "Refresh and export controls executed",
+      "ts": "2026-02-16T17:31:11.121Z"
+    }
+  ]
+}

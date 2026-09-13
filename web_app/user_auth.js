@@ -29,6 +29,8 @@ const firebaseConfig = {
 };
 
 const ADMIN_UID = "3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1";
+const PREVIEW_EMAIL = "preview.user.v09@vehiwallet.app";
+const PREVIEW_PASSWORD = "Dummy@12345";
 
 const app = initializeApp(firebaseConfig);
 const auth = initializeAuth(app, {
@@ -47,8 +49,27 @@ const resetBack = document.getElementById("reset-back");
 const authTitle = document.getElementById("auth-title");
 const authSubtitle = document.getElementById("auth-subtitle");
 const launchScreen = document.getElementById("launch-screen");
+const previewLoginBtn = document.getElementById("preview-login");
 const REMEMBER_KEY = "vehiwallet_remember";
 const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+
+const updateLoginTelemetry = async (uid) => {
+  const source = isNativeApp ? "app" : "web";
+  const patch = {
+    app_last_active_at: serverTimestamp(),
+    app_last_session_source: source,
+    app_last_active_source: source,
+    app_platform: window.Capacitor?.getPlatform?.() || "web",
+    app_user_agent: navigator.userAgent || "",
+    app_device_summary: `${window.Capacitor?.getPlatform?.() || "web"} | ${(navigator.userAgent || "").slice(0, 140)}`,
+    updatedAt: serverTimestamp()
+  };
+
+  if (source === "app") patch.app_last_active_app_at = serverTimestamp();
+  else patch.app_last_active_web_at = serverTimestamp();
+
+  await setDoc(doc(db, "users", uid), patch, { merge: true });
+};
 
 const setAlert = (show, msg, isError = true) => {
   alertBox.textContent = msg;
@@ -112,9 +133,21 @@ loginForm.addEventListener("submit", async (e) => {
       setAlert(true, "Admin has restricted your access. Please contact site admin.");
       return;
     }
+    await updateLoginTelemetry(cred.user.uid);
     window.location.href = "web_page.html";
   } catch (err) {
     setAlert(true, err.message);
+  }
+});
+
+previewLoginBtn?.addEventListener("click", async () => {
+  try {
+    await setPersistence(auth, browserSessionPersistence);
+    const cred = await signInWithEmailAndPassword(auth, PREVIEW_EMAIL, PREVIEW_PASSWORD);
+    await updateLoginTelemetry(cred.user.uid);
+    window.location.href = "web_page.html";
+  } catch (err) {
+    setAlert(true, err.message || "Preview login failed.");
   }
 });
 
@@ -189,6 +222,7 @@ onAuthStateChanged(auth, async (user) => {
       setAlert(true, "Admin has restricted your access. Please contact site admin.");
       return;
     }
+    await updateLoginTelemetry(user.uid);
     window.location.href = "web_page.html";
   } catch {
     // If profile lookup fails temporarily (network/app resume), keep signed-in flow.
