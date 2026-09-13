@@ -1,0 +1,66 @@
+# Vehiwallet Update Log
+
+This file records committed and pushed changes. Update it before every commit or push with the date, commit scope, verification performed, and any known limitations. Entries must describe what actually happened; do not mark a check as passed unless it was run successfully.
+
+## 2026-09-14 — Documentation and repository workflow
+
+### Change
+
+- Replaced the short project README with a detailed guide covering product capabilities, architecture, data persistence, setup, Android builds, testing, security, and Git workflow.
+- Added this update log and a repeatable requirement to update it before each commit or push.
+- Documented the active GitHub repository and default branch.
+
+### Verification
+
+- Reviewed the current repository structure and build commands.
+- Confirmed the working tree and branch status before this documentation change.
+
+### Commit
+
+- Pending: this entry will be completed with the commit hash after the documentation commit is created.
+
+## 2026-09-13 — Fuel logs and application UI overhaul
+
+### Change
+
+- Added searchable, station-filterable, and date-range-filterable fuel history on Web and Mobile.
+- Added fuel entry editing and deletion with dependent mileage recalculation.
+- Added required-field validation, safe handling for legacy records, and real-time volume/price/total synchronization.
+- Added a centralized native fuel calculation engine and unit tests.
+- Applied a professional responsive design system across the web and native application surfaces.
+- Added administration, analytics, navigation, diagnostics, and supporting QA artifacts already present in the working tree.
+
+### Verification
+
+- JavaScript syntax checks passed for the touched web modules.
+- `git diff --check` passed.
+- Native fuel engine tests passed: 3 tests, 0 failures.
+- Android debug build passed.
+- APK generated at `mobile_android_app/android/nativeapp/build/outputs/apk/debug/nativeapp-debug.apk`.
+- Emulator/device launch was not performed because no emulator/device was available.
+
+### Commit
+
+- `e39316d` — `feat: overhaul fuel logs and modernize mobile web UI`
+- Pushed to `https://github.com/pratham-v0827/Vehiwallet` on `main`.
+
+## Entry template
+
+Copy this template for every future change and complete it before committing:
+
+```markdown
+## YYYY-MM-DD — Short change title
+
+### Change
+
+- Describe the user-visible and engineering changes.
+
+### Verification
+
+- List commands and manual checks actually performed, with pass/fail status.
+
+### Commit
+
+- `<commit hash>` — `<commit message>`
+- Push status: `<pushed / blocked with exact reason>`
+```
