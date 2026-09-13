@@ -33,7 +33,8 @@ APK binaries are kept in the ignored `apk_release/` workspace using the versione
 
 ### Commit
 
-- Commit: pending; complete after the 1.1.0 changes are committed and pushed.
+- Commit: `7acf456` — `feat(mobile): modernize fuel and dashboard UX`
+- Push status: pending; this change is ready to push.
 
 ## 2026-09-14 — APK release workspace and version 1.0.0
 
