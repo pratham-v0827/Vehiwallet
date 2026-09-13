@@ -576,9 +576,7 @@ class DashboardViewModel @Inject constructor(
             if (state.fuelPrice.toDoubleOrNull()?.takeIf { it > 0 } == null) add("fuel price per litre")
             if (state.fuelTotalCost.toDoubleOrNull()?.takeIf { it > 0 } == null) add("total fuel cost")
             if (state.meterLevel.toIntOrNull() == null) add("fuel level before refuelling")
-            if (state.meterLevelAfter.toIntOrNull() == null) add("fuel level after refuelling")
-            if (state.meterLevel.toIntOrNull()?.let { it !in 0..12 } == true) add("fuel level before refuelling (0–12)")
-            if (state.meterLevelAfter.toIntOrNull()?.let { it !in 0..12 } == true) add("fuel level after refuelling (0–12)")
+            if (state.meterLevel.toIntOrNull()?.let { it !in 0..8 } == true) add("fuel level before refuelling (0–8)")
         }
         return if (missing.isEmpty()) {
             null
