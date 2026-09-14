@@ -11,6 +11,22 @@ Vehiwallet is a vehicle expense tracker for recording fuel, service, and other v
 
 ## Product capabilities
 
+### Native Android 1.2.0
+
+The native Compose app now has compact fuel and service entry/history tabs, circular monthly insight stories, period-based analytics, and grouped profile/settings screens. This release changes the native app only; the Capacitor web bundle and `web_app/` are unchanged.
+
+- Fuel history combines text search, inclusive local-date and station filters, and seven deterministic sort orders. The filter sheet uses draft selections until Apply is pressed.
+- Export either the current filtered/sorted rows or all fuel records as a real PDF, UTF-8 CSV, or XLSX workbook. Files are generated offline in app cache and shared through Android content URIs. Exports contain user details and notes: review the destination before sharing.
+- Analytics supports 7D, 30D, 3M, 6M, 1Y and All windows. Tap bars for details, swipe to browse, and share individual chart images as PNG. Chart-image export supports at most 200 observations; select a shorter period when needed.
+- Distance is observed between consistent logged odometer readings inside the selected period, not GPS trip distance. Incomplete coverage is labelled; unavailable distance/cost-per-km is not fabricated. Daily distance needs at least two readings on the same day. Litres represent fuel purchased, not necessarily consumed.
+- A blank new fuel form can suggest nearby named stations using the existing Overpass provider. Suggestions match nearby results and recorded stations locally after a debounce. Manual entry works without permissions/network. Edits retain the saved station, including when an earlier location callback arrives late.
+- Fuel updates preserve unknown Firestore fields and hidden legacy after-level/mileage settings. The changed entry and affected mileage fields commit in one batch. Saves require a fresh server read; offline writes and cross-device serialization are not provided by this client-only change.
+- Service history is complete and searchable/filterable/sortable. Service entry retains its existing save-time date behavior. Native service edit/delete and native fuel deletion UI were not added; existing repository/web operations remain available.
+
+Release details: [`apk_release/README.md`](apk_release/README.md). Verification and limitations: [`mobile_android_app/TEST_REPORT_1.2.0.md`](mobile_android_app/TEST_REPORT_1.2.0.md).
+
+### Existing cross-platform capabilities
+
 - Email/password authentication and role-aware admin access
 - Fuel entry and history management
 - Searchable and filterable fuel history

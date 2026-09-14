@@ -27,13 +27,13 @@ val AppTypography = Typography(
         fontWeight = FontWeight.Bold
     ),
     titleLarge = TextStyle(
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
         fontWeight = FontWeight.SemiBold
     ),
     titleMedium = TextStyle(
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
         fontWeight = FontWeight.SemiBold
     ),
     titleSmall = TextStyle(
@@ -72,4 +72,3 @@ val AppTypography = Typography(
         fontWeight = FontWeight.Medium
     )
 )
-
