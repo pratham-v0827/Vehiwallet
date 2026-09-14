@@ -109,7 +109,7 @@ class FirestoreFuelLogRepository @Inject constructor(
             userName = getString("user_name").orEmpty(),
             userEmail = getString("user_email").orEmpty(),
             stationName = getString("station_name").orEmpty().ifBlank { getString("location").orEmpty() },
-            odometerReading = getDoubleSafely("odometer_reading") ?: 0.0,
+            odometerReading = getDoubleSafely("odometer_reading") ?: Double.NaN,
             fuelVolume = getDoubleSafely("fuel_volume") ?: 0.0,
             fuelPrice = getDoubleSafely("fuel_price") ?: 0.0,
             fuelTotalCost = getDoubleSafely("fuel_total_cost") ?: 0.0,

@@ -80,8 +80,8 @@ object FuelLogEngine {
         val anchor = priorLogs[lastFullIndex]
         val litersBetween = sortedLogs.subList(lastFullIndex + 1, index + 1).sumOf { it.fuelVolume }
         val odometerDiff = current.odometerReading - anchor.odometerReading
-        if (odometerDiff <= 0 || litersBetween <= 0) return null
-        return odometerDiff / litersBetween
+        if (!odometerDiff.isFinite() || !litersBetween.isFinite() || odometerDiff <= 0 || litersBetween <= 0) return null
+        return (odometerDiff / litersBetween).takeIf { it.isFinite() }
     }
 
     private fun computeGaugeMileage(
@@ -105,14 +105,15 @@ object FuelLogEngine {
         val anchor = priorLogs[lastTriggerIndex]
         val litersBetween = sortedLogs.subList(lastTriggerIndex + 1, index + 1).sumOf { it.fuelVolume }
         val odometerDiff = current.odometerReading - anchor.odometerReading
-        if (odometerDiff <= 0 || litersBetween <= 0) return null
-        return odometerDiff / litersBetween
+        if (!odometerDiff.isFinite() || !litersBetween.isFinite() || odometerDiff <= 0 || litersBetween <= 0) return null
+        return (odometerDiff / litersBetween).takeIf { it.isFinite() }
     }
 
     fun formatNumber(value: Double): String {
-        val raw = String.format(Locale.US, "%.3f", value)
+        if(!value.isFinite() || value < 0) return ""
+        val raw = String.format(Locale.US, "%.3f", if(value == 0.0) 0.0 else value)
         return raw.trimEnd('0').trimEnd('.')
     }
 
-    private fun Double?.isPositive(): Boolean = this != null && this > 0
+    private fun Double?.isPositive(): Boolean = this != null && this.isFinite() && this > 0
 }

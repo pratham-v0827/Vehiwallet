@@ -4,6 +4,26 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-09-14 — Fuel interval fixes, record receipts and APK 1.3.0
+
+### Changes and root causes
+
+- Centralized fuel-only distance, estimated consumption and cost/km in `FuelAnalytics`; Home and Analytics use the same Last 6 Months filter. Daily summaries and selected-record intervals delegate to the same implementation.
+- Removed service odometers and missing-odometer zero defaults from fuel distance. Old cost/km used total vehicle spend and included the newest refill; the replacement uses applicable prior fuel purchases only. The actual user dataset behind 50,685 km was not inspected, so the exact originating record is not asserted.
+- Added newest-fill exclusion, reliable full-tank replenishment handling, identical-record deduplication, conflicting-record rejection, and safeguards for missing/invalid prices, quantities, dates, decreasing/zero distance and arithmetic overflow.
+- Normal history taps now open read-only details. Pencil/Edit is explicit; cancel/header Back returns to detail/history, system Back/close returns to History, and edit save restores updated details.
+- Added designed PNG/PDF fuel receipts, Android file-picker download and native image sharing. Shared formatting cleans station/location placeholders and includes existing area/city/pincode where available. Untouched legacy location text is retained when editing.
+- Added circular home branding and centered gradient wordmark. Profile is the identity/account hub with Profile Settings, General Settings, Security Settings/password reset, Help, Feedback & Suggestions and confirmed Sign Out. Child settings/support routes retain Profile as their Back context; logout clears primary saved stacks.
+- Updated root/release READMEs and added `mobile_android_app/TEST_REPORT_1.3.0.md`. Version is `1.3.0` / `130`; web code and finalized older APKs are unchanged.
+
+### Verification and delivery
+
+- JVM: 87 passed, zero failures/errors. Native debug app/test builds pass. Lint: zero errors, 40 warnings, two hints.
+- Emulator: all 15 tests passed in light/default-text coverage (suite plus final targeted journey rerun); complete dark/1.3×-text suite passed all 15 in 106.62 seconds. Screenshots of Home, details, profile, receipt and native sharing were visually reviewed. Document-picker image save, read-only/edit Back, edit-save refresh, matched Home/Analytics metrics, and Profile → Settings → Back were verified with local fixtures.
+- Final APK: `apk_release/vehiwallet_apk_1.3.0.apk`, version `1.3.0` / `130`, 32,320,336 bytes, SHA-256 `68dbc77697fade804c0a5a2e1b15a9546a29aebad4956081f8b514f6d2337d84`. Existing Android Debug signature verified. Installation and cold launch reached Login after location permission was declined. Older APKs were not overwritten; 1.2.0's checksum is unchanged. Emulator text/night settings were restored.
+- Tests isolate remote persistence/authentication with local fixtures; no production Firebase records, actual password-reset emails or external share recipients were modified. Physical-device/GPS accuracy, staging security-rule acceptance, predictive-back OEM behavior and production signing remain unverified.
+- This entry accompanies `fix(mobile): unify fuel analytics and release 1.3.0`. The containing commit identifies the source; push success is verified against the remote after publication, not assumed in advance.
+
 ## 2026-09-14 — Native mobile history, analytics and APK 1.2.0
 
 ### Changes and fixes
@@ -59,7 +79,7 @@ This entry accompanies `feat(mobile): deliver native history analytics and 1.2.0
 ### Commit
 
 - Commit: `7acf456` — `feat(mobile): modernize fuel and dashboard UX`
-- Push status: pending; this change is ready to push.
+- Push status: included in `origin/main`; ancestry verified during the 1.3.0 release review.
 
 ## 2026-09-14 — APK release workspace and version 1.0.0
 

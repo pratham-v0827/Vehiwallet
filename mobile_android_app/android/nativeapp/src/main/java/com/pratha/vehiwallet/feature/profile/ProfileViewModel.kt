@@ -75,6 +75,36 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun onFirstNameChanged(value: String) = updateState { it.copy(firstName = value) }
+
+    fun sendPasswordReset() {
+        if(uiState.value.isSecurityBusy) return
+        if(uiState.value.isPreviewMode) { updateState { it.copy(message = "Sign in to manage your password.", isError = true) }; return }
+        updateState { it.copy(isSecurityBusy = true, message = null) }
+        viewModelScope.launch {
+            try {
+                val email = authRepository.currentSession()?.email?.takeIf { it.isNotBlank() } ?: error("Sign in again to manage your password.")
+                authRepository.sendPasswordReset(email)
+                updateState { it.copy(message = "Password reset link sent to your account email.", isError = false) }
+            } catch(e: Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                updateState { it.copy(message = e.message ?: "Unable to send reset link. Try again.", isError = true) }
+            } finally { updateState { it.copy(isSecurityBusy = false) } }
+        }
+    }
+
+    fun signOut() {
+        if(uiState.value.isSecurityBusy) return
+        updateState { it.copy(isSecurityBusy = true) }
+        viewModelScope.launch {
+            try {
+                authRepository.signOut()
+                updateState { it.copy(forceLogout = true) }
+            } catch(e: Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                updateState { it.copy(message = "Could not sign out. Please retry.", isError = true) }
+            } finally { updateState { it.copy(isSecurityBusy = false) } }
+        }
+    }
     fun onLastNameChanged(value: String) = updateState { it.copy(lastName = value) }
     fun onGenderChanged(value: String) = updateState { it.copy(gender = value) }
     fun onVehicleTypeChanged(value: String) = updateState { it.copy(vehicleType = value) }

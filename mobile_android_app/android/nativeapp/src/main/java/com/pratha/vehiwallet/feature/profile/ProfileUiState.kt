@@ -2,6 +2,7 @@ package com.pratha.vehiwallet.feature.profile
 
 data class ProfileUiState(
     val isLoading: Boolean = true,
+    val isSecurityBusy: Boolean = false,
     val firstName: String = "",
     val lastName: String = "",
     val email: String = "",

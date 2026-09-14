@@ -32,6 +32,13 @@ data class ExportedReport internal constructor(
 class ReportExporter(context: Context) {
     private val appContext = context.applicationContext
 
+    suspend fun generateFuelReceipt(log: FuelLog, interval: com.pratha.vehiwallet.domain.model.FuelInterval, pdf: Boolean = false): ExportedReport =
+        withContext(Dispatchers.IO) {
+            writeExport("VehiWallet fuel record", if(pdf) "pdf" else "png", if(pdf) "application/pdf" else "image/png") { output ->
+                if(pdf) FuelReceiptWriter.pdf(output, log, interval) else FuelReceiptWriter.png(output, log, interval)
+            }
+        }
+
     /** Call from any coroutine. Scope is a display label; callers supply already-filtered logs. */
     suspend fun generateFuelReport(
         logs: List<FuelLog>,

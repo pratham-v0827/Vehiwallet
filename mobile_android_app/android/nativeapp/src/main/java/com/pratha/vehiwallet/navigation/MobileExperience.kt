@@ -36,9 +36,9 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
-internal fun money(value: Double?): String = value?.takeIf { it.isFinite() }?.let { "₹%,.2f".format(it) } ?: "Not available"
-internal fun number(value: Double?): String = value?.takeIf { it.isFinite() }?.let { "%,.1f".format(it) } ?: "—"
-internal fun dateLabel(value: Long): String = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(value))
+internal fun money(value: Double?): String = MetricFormat.money(value)
+internal fun number(value: Double?): String = MetricFormat.decimal(value)
+internal fun dateLabel(value: Long): String = if(value <= 0) "—" else SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(value))
 internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMillis(), TimeZone.getDefault())
 
 @Composable internal fun RefreshOnResume(refresh: () -> Unit) {
@@ -103,8 +103,13 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
 
 @Composable internal fun MobileHome(state: DashboardUiState, fuel: () -> Unit, service: () -> Unit,
     analytics: () -> Unit, refresh: () -> Unit, topBar: @Composable () -> Unit, bottomBar: @Composable () -> Unit) {
-    val month = remember(state.fuelLogs, state.serviceLogs, state.otherCharges) {
-        MobileInsights.monthly(state.fuelLogs, state.serviceLogs, state.otherCharges, today(), TimeZone.getDefault())
+    val localDay = today()
+    val zone = TimeZone.getDefault()
+    val month = remember(state.fuelLogs, state.serviceLogs, state.otherCharges, localDay, zone.id) {
+        MobileInsights.monthly(state.fuelLogs, state.serviceLogs, state.otherCharges, localDay, zone)
+    }
+    val sixMonths = remember(state.fuelLogs, state.serviceLogs, state.otherCharges, localDay, zone.id) {
+        MobileInsights.forRange(state.fuelLogs, state.serviceLogs, state.otherCharges, InsightTimeRange.MONTHS_6, localDay, zone)
     }
     val current = month.current
     val monthlyFuel = state.fuelLogs.filter { current.dates.contains(it.dateMillis, TimeZone.getDefault()) }
@@ -113,7 +118,7 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
         add(Triple("This month", money(current.spend.total), "Vehicle spend so far this month. Fuel + service + other charges."))
         add(Triple("Fuel spend", money(current.spend.fuel), monthlyFuel.size.toString() + " fills • " + number(volume) + " L purchased"))
         current.distance.kilometers?.let { add(Triple("Distance", number(it) + " km", current.distance.label)) }
-        current.costPerKm?.let { add(Triple("Cost / km", money(it), "Period spend / observed distance. Coverage may be partial.")) }
+        current.costPerKm?.let { add(Triple("Cost / km", money(it), "Estimated fuel purchase cost / fueling distance. Latest purchase excluded.")) }
         state.stats.latestMileage?.let { add(Triple("Mileage", number(it) + " km/L", "Latest calculated mileage across your fuel history.")) }
         add(Triple("Service", money(current.spend.service), current.serviceLogCount.toString() + " service records this month"))
         current.distance.kilometers?.let { add(Triple("Daily average", number(it / today().day) + " km/day", "Observed distance / elapsed calendar days. Not a complete travel diary.")) }
@@ -150,12 +155,12 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
                 Button(fuel, Modifier.weight(1f).heightIn(min = 48.dp)) { Icon(Icons.Outlined.Add, null); Text("Fuel entry") }
                 OutlinedButton(service, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Service entry") }
             } }
-            item { SectionTitle("This month", "Analytics", analytics) }
-            item { MetricGrid(listOf("Vehicle spend" to money(current.spend.total), "Fuel spend" to money(current.spend.fuel),
-                "Observed distance" to (number(current.distance.kilometers) + " km"), "Cost / km" to money(current.costPerKm))) }
-            item { Caption(current.distance.label) }
+            item { SectionTitle("Last 6 Months", "Analytics", analytics) }
+            item { MetricGrid(listOf("Fuel spend" to money(sixMonths.spend.fuel), "Estimated consumed fuel" to (number(sixMonths.consumedFuel) + " L"),
+                "Distance Covered" to (MetricFormat.distance(sixMonths.distance.kilometers) + " km"), "Cost / km" to money(sixMonths.costPerKm))) }
+            item { CalculationNote(sixMonths) }
             item { SectionTitle("Recent activity") }
-            val activities = (state.fuelLogs.map { Triple(it.dateMillis, "Fuel · " + it.stationName.ifBlank { it.location }, it.fuelTotalCost) } +
+            val activities = (state.fuelLogs.map { Triple(it.dateMillis, "Fuel · " + FuelRecordPresentation.station(it).name, it.fuelTotalCost) } +
                 state.serviceLogs.map { Triple(it.dateMillis, "Service · " + it.stationName, it.amount) } +
                 state.otherCharges.map { Triple(it.dateMillis, it.categoryName, it.amount) }).sortedByDescending { it.first }.take(8)
             if (activities.isEmpty() && !state.isLoading) item { EmptyState("Your journey starts here", "Add a fuel or service entry to see activity and insights.") }
@@ -204,11 +209,12 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
 }
 
 @Composable internal fun MobileAnalytics(state: DashboardUiState, back: () -> Unit, navigate: (String) -> Unit) {
-    var selected by rememberSaveable { mutableStateOf(InsightTimeRange.DAYS_30.name) }
+    var selected by rememberSaveable { mutableStateOf(InsightTimeRange.MONTHS_6.name) }
     val range = InsightTimeRange.valueOf(selected)
     val zone = TimeZone.getDefault()
-    val period = remember(state.fuelLogs, state.serviceLogs, state.otherCharges, range) {
-        MobileInsights.forRange(state.fuelLogs, state.serviceLogs, state.otherCharges, range, today(), zone)
+    val localDay = today()
+    val period = remember(state.fuelLogs, state.serviceLogs, state.otherCharges, range, localDay, zone.id) {
+        MobileInsights.forRange(state.fuelLogs, state.serviceLogs, state.otherCharges, range, localDay, zone)
     }
     val fuel = state.fuelLogs.filter { period.dates.contains(it.dateMillis, zone) }.sortedBy { it.dateMillis }
     val spendRows = (fuel.map { it.dateMillis to it.fuelTotalCost } +
@@ -217,17 +223,18 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
         .groupBy { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.first)) }.toSortedMap()
         .map { it.key to it.value.sumOf { row -> row.second } }
     ScreenList("Analytics", AppRoute.Analytics.route, back, navigate) {
+        item { SectionTitle(range.label) }
         item { LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(InsightTimeRange.values()) { value -> FilterChip(selected == value.name, { selected = value.name }, label = { Text(value.label) }) }
         } }
         item { Caption((period.dates.start?.toString() ?: "First record") + " — " + period.dates.end + " · local dates") }
         if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         item { MetricGrid(listOf("Vehicle spend" to money(period.spend.total), "Fuel spend" to money(period.spend.fuel),
-            "Observed distance" to (number(period.distance.kilometers) + " km"), "Cost / km" to money(period.costPerKm),
+            "Distance Covered" to (MetricFormat.distance(period.distance.kilometers) + " km"), "Cost / km" to money(period.costPerKm),
             "Service spend" to money(period.spend.service), "Fuel fills" to period.fuelLogCount.toString(),
-            "Fuel purchased" to (number(fuel.sumOf { it.fuelVolume }) + " L"),
+            "Estimated consumed fuel" to (number(period.consumedFuel) + " L"),
             "Average mileage" to (number(fuel.mapNotNull { it.mileageValue?.takeIf { value -> value.isFinite() && value > 0 } }.takeIf { it.isNotEmpty() }?.average()) + " km/L"))) }
-        item { Caption(period.distance.label) }
+        item { CalculationNote(period) }
         item { InteractiveChart("Vehicle spend · " + range.label, spendRows, "₹") }
         item { InteractiveChart("Expense breakdown · " + range.label,
             listOf("Fuel" to period.spend.fuel, "Service" to period.spend.service, "Other" to period.spend.other).mapNotNull { (label, value) -> value?.let { label to it } }, "₹") }
@@ -238,7 +245,7 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
             MobileInsights.dailyDistance(state.fuelLogs, state.serviceLogs, period.dates, zone).mapNotNull { row ->
                 row.distance.kilometers?.let { row.date.toString() to it }
             }, "km") }
-        item { Caption("Daily distance requires at least two consistent readings on the same day. Unlogged days are unknown, not zero. Fuel purchased is not necessarily fuel consumed.") }
+        item { Caption("Daily distance requires two consistent fuel readings on the same day. Unlogged days are unknown, not zero. Purchased-fuel charts include the latest fill; the consumption metric uses the interval method stated above.") }
     }
 }
 
@@ -294,6 +301,24 @@ internal fun sortLabel(sort: HistorySort): String = when(sort) {
     HistorySort.COST_ASCENDING -> "Cost: low to high"
     HistorySort.COST_DESCENDING -> "Cost: high to low"
     HistorySort.STATION_ASCENDING -> "Station: A–Z"
+}
+
+@Composable private fun CalculationNote(period: PeriodInsights) {
+    var visible by remember { mutableStateOf(false) }
+    Column {
+        Caption(if(period.distance.kilometers == null) "Insufficient or inconsistent fuel readings." else "Fuel-only interval · coverage may be partial")
+        TextButton({ visible = true }) { Text("How these estimates work") }
+    }
+    if(visible) ModalBottomSheet(onDismissRequest = { visible = false }) {
+        Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Fuel interval estimates", style = MaterialTheme.typography.titleLarge)
+            Text((period.dates.start?.toString() ?: "First record") + " — " + period.dates.end)
+            Text(period.distance.label)
+            Text(period.consumptionBasis)
+            Text("Cost/km uses fuel purchased before the newest fill divided by the observed fuel-odometer distance. Service and other costs are excluded. It is an estimate, not a measured tank-cost balance.")
+            TextButton({ visible = false }) { Text("Got it") }
+        }
+    }
 }
 
 @Composable internal fun HistoryControls(search: String, changeSearch: (String) -> Unit, sort: HistorySort,
@@ -360,8 +385,8 @@ internal fun sortLabel(sort: HistorySort): String = when(sort) {
     }
 }
 
-@Composable internal fun MobileProfile(state: ProfileUiState, vm: ProfileViewModel, back: () -> Unit, navigate: (String) -> Unit) {
-    ScreenList("Profile", AppRoute.Profile.route, back, navigate) {
+@Composable internal fun MobileProfileSettings(state: ProfileUiState, vm: ProfileViewModel, back: () -> Unit, navigate: (String) -> Unit) {
+    ScreenList("Profile Settings", AppRoute.Profile.route, back, navigate) {
         item { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(Modifier.size(48.dp), CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Person, null, tint = MaterialTheme.colorScheme.primary) }

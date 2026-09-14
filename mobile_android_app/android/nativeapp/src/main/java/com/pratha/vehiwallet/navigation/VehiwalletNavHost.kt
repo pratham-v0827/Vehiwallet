@@ -157,13 +157,7 @@ fun VehiwalletNavHost(
     rootViewModel: RootViewModel = hiltViewModel()
 ) {
     val rootState by rootViewModel.uiState.collectAsStateWithLifecycle()
-    val navigateMain: (String) -> Unit = { route ->
-        navController.navigate(route) {
-            launchSingleTop = true
-            popUpTo(AppRoute.Dashboard.route) { saveState = true }
-            restoreState = true
-        }
-    }
+    val navigateMain: (String) -> Unit = { navController.navigateMain(it) }
 
     NavHost(navController = navController, startDestination = AppRoute.Splash.route) {
         composable(AppRoute.Splash.route) {
@@ -234,8 +228,10 @@ fun VehiwalletNavHost(
                 onBack = { navController.popBackStack() },
                 onNavigate = navigateMain,
                 onForceLogout = {
+                    listOf(AppRoute.Dashboard.route, AppRoute.Fuel.route, AppRoute.Service.route,
+                        AppRoute.Other.route, AppRoute.Analytics.route, AppRoute.Profile.route).forEach(navController::clearBackStack)
                     navController.navigate(AppRoute.Auth.route) {
-                        popUpTo(AppRoute.Profile.route) { inclusive = true }
+                        popUpTo(navController.graph.id) { inclusive = true }
                     }
                 }
             )
@@ -271,6 +267,18 @@ fun VehiwalletNavHost(
                     }
                 }
             )
+        }
+    }
+}
+
+/** Primary tabs retain state; account subpages stay on their parent's back stack. */
+internal fun NavHostController.navigateMain(route: String) {
+    navigate(route) {
+        launchSingleTop = true
+        if(route in listOf(AppRoute.Dashboard.route, AppRoute.Fuel.route, AppRoute.Service.route,
+                AppRoute.Other.route, AppRoute.Analytics.route, AppRoute.Profile.route)) {
+            popUpTo(AppRoute.Dashboard.route) { saveState = true }
+            restoreState = true
         }
     }
 }
@@ -428,6 +436,7 @@ private fun AnalyticsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, vi
 @Composable
 private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    RefreshOnResume(viewModel::refresh)
     MobileFuel(state, viewModel, onBack, onNavigate)
     ShowToastMessage(state.message, state.isError)
 }
@@ -515,7 +524,7 @@ private fun ProfileScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, onFo
 }
 
 @Composable
-private fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
+internal fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ScreenList("Settings", AppRoute.Profile.route, onBack, onNavigate) {
         item { Panel {
@@ -712,58 +721,7 @@ private fun AppTopBar(
     onHelp: () -> Unit,
     onLogout: () -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = androidx.compose.ui.res.painterResource(id = R.drawable.vehiwallet_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(VehiwalletTokens.IconLg),
-                    contentScale = ContentScale.Crop
-                )
-                Spacer(modifier = Modifier.width(VehiwalletTokens.Spacing10))
-                Text("Vehiwallet", fontWeight = FontWeight.Bold)
-            }
-        },
-        actions = {
-            Box {
-                OutlinedButton(onClick = { expanded = true }, shape = RoundedCornerShape(20.dp)) {
-                    Icon(imageVector = Icons.Outlined.Person, contentDescription = "User")
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(userName.ifBlank { "User" })
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Profile") },
-                        leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
-                        onClick = { expanded = false; onProfile() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Settings") },
-                        leadingIcon = { Icon(Icons.Outlined.Settings, contentDescription = null) },
-                        onClick = { expanded = false; onSettings() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Help") },
-                        leadingIcon = { Icon(Icons.Outlined.HelpOutline, contentDescription = null) },
-                        onClick = { expanded = false; onHelp() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Analytics") },
-                        leadingIcon = { Icon(Icons.Outlined.BarChart, contentDescription = null) },
-                        onClick = { expanded = false; onAnalytics() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Logout") },
-                        leadingIcon = { Icon(Icons.Outlined.Logout, contentDescription = null) },
-                        onClick = { expanded = false; onLogout() }
-                    )
-                }
-            }
-        }
-    )
+    BrandedTopBar()
 }
 
 @Composable
@@ -878,4 +836,4 @@ private fun Long.asDateText(): String {
     return format.format(Date(this))
 }
 
-private fun inr(value: Double): String = "INR ${"%.2f".format(value)}"
+private fun inr(value: Double): String = com.pratha.vehiwallet.domain.model.MetricFormat.money(value)
