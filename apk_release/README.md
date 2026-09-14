@@ -4,13 +4,18 @@ This folder is the local release workspace for versioned Vehiwallet APKs.
 
 ## Current release
 
-- Version: `1.1.0`
-- File: `vehiwallet_apk_1.1.0.apk`
+- Version: `1.2.0`
+- Version code: `120`
+- File: `vehiwallet_apk_1.2.0.apk`
 - Variant: native Android debug APK
 - Source build module: `mobile_android_app/android/nativeapp`
 - Package: `com.pratha.vehiwallet`
 - Build command: `:nativeapp:assembleDebug`
-- Verified size: `31,873,832` bytes (built 2026-09-14)
+- Verified size: `32,238,667` bytes (built 2026-09-14)
+- SHA-256: `5619c85b6ae3ad20d7d830449e2fa2686b3a2c62838c3a6df5f5a93cfee05d11`
+- Signing: existing Android Debug certificate; APK Signature Scheme v2 verified with `apksigner`. Not a production-signed Play Store package.
+- Minimum Android API: `24`; target API: `36`.
+- Checks: 66 JVM tests; 10 Android emulator tests passed in both light/default-text and dark/1.3×-text runs (API 36.1); build success; lint 0 errors / 37 warnings / 2 hints. Final APK installation and cold launch verified. See the [test report](../mobile_android_app/TEST_REPORT_1.2.0.md) for scope and limitations.
 
 APK binaries in this folder are ignored by Git so the repository does not grow with generated build artifacts. This README remains tracked so the release convention and current version are visible to every contributor.
 
@@ -19,7 +24,7 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 1. Start at `1.0.0`.
 2. Use semantic versions: increment the patch number for fixes, the minor number for backward-compatible features, and the major number for breaking product changes.
 3. Use the exact version in the APK filename: `vehiwallet_apk_<version>.apk`.
-4. Increment Android `versionCode` for every APK build. Never reuse a version code for a new artifact.
+4. Increment Android `versionCode` for every finalized release artifact. Local verification builds may reuse the candidate version; never overwrite a finalized versioned APK.
 5. Update this file and the root `update_log.md` before committing and pushing.
 6. Record the build variant, APK size, tests, and any device/emulator verification honestly.
 
@@ -35,6 +40,21 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 - [ ] Review the diff and push the commit without force-pushing.
 
 ## Release history
+
+### 1.2.0 — 2026-09-14
+
+Backward-compatible feature release, version code `120`.
+
+- Added circular monthly insight stories, observed-distance coverage, period cost/km and monthly recap.
+- Rebuilt native fuel entry/history with paired fields, reachable 0–8 controls, search, seven sort orders, draft date/station filter sheets and filtered/all exports.
+- Added real paginated PDF, formula-safe CSV, typed XLSX and shareable PNG charts. Android's share sheet handles destination selection; no broad storage permission is used.
+- Added complete service history browsing and grouped profile/settings surfaces; preserved service save-time dates.
+- Added 7D/30D/3M/6M/1Y/All analytics, chart details and horizontal browsing.
+- Fixed delayed location callbacks overwriting historical/manual stations. The 1.1.0 initializer guard alone did not cover this race; this release guards the callback using a form-generation token.
+- Fixed duplicate fuel/service submissions and rejected non-finite numeric inputs. Fuel save batches now patch only the edited fields and affected mileage values, preserving unknown and hidden legacy fields.
+- Preserved existing web code and finalized 1.0.0 / 1.1.0 APKs.
+- Finalized artifact: `vehiwallet_apk_1.2.0.apk`, 32,238,667 bytes; SHA-256 above. Source is the commit containing this release entry; obtain its hash with `git log -1 --format=%H -- apk_release/README.md`.
+- Remaining acceptance: staging/live Firebase writes, real GPS station accuracy, physical-device verification, and production signing. These are not claimed as tested.
 
 ### 1.1.0
 

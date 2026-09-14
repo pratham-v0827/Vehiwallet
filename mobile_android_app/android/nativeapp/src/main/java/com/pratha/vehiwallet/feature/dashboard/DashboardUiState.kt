@@ -10,6 +10,10 @@ data class DashboardUiState(
     val userName: String = "User",
     val email: String = "",
     val fuelType: String = "",
+    val fuelFormType: String = "",
+    val fuelFormTypeEdited: Boolean = false,
+    val isSavingFuel: Boolean = false,
+    val isSavingService: Boolean = false,
     val fuelLogs: List<FuelLog> = emptyList(),
     val serviceLogs: List<ServiceLog> = emptyList(),
     val otherCharges: List<OtherCharge> = emptyList(),
@@ -30,6 +34,7 @@ data class DashboardUiState(
     val meterLevel: String = "",
     val meterLevelAfter: String = "",
     val editingFuelLogId: String? = null,
+    val editingFuelLog: FuelLog? = null,
     val draftMileageValue: Double? = null,
 
     val serviceStation: String = "",
@@ -44,4 +49,6 @@ data class DashboardUiState(
     val message: String? = null,
     val isError: Boolean = false,
     val forceLogout: Boolean = false
-)
+) {
+    val fuelFormMileageMethod: String get() = editingFuelLog?.mileageMethod ?: mileageMethod
+}

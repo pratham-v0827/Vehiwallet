@@ -4,6 +4,31 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-09-14 — Native mobile history, analytics and APK 1.2.0
+
+### Changes and fixes
+
+- Native-only screen redesign: circular insight stories, compact home metrics, fuel/service tabs, paired form fields, grouped profile/settings, and restored single-top primary navigation.
+- Fuel/service search, local-calendar inclusive date and station filtering, and deterministic newest/oldest/odometer/cost/station sorting. Filter selections remain drafts until Apply.
+- Filtered/all fuel PDF, CSV and XLSX export; period-based analytics and separate chart PNG sharing through scoped FileProvider URIs.
+- Real observed-distance, cost/km, monthly/prior-period and daily-coverage calculations. Missing or inconsistent readings return unavailable values, not invented distances.
+- Fixed the outstanding delayed-location callback race not fully covered in 1.1.0. Manual edits, mode changes and in-flight form saves invalidate old requests.
+- Preserved legacy after-level/mileage settings and unknown Firestore fields. Atomic fuel batch includes the changed entry and only affected mileage patches. Duplicate fuel/service saves are guarded synchronously.
+- Updated Android instrumentation dependencies for Android 16 compatibility. Added 63 JVM tests (66 total) and 10 emulator integration tests with local fixtures.
+- Added `mobile_android_app/TEST_REPORT_1.2.0.md`; updated the root README and release README. Web files are unchanged.
+
+### Verification and artifact
+
+- JVM: 66 passed, no failures. Emulator: all 10 tests passed on API 36.1 in both final light/default-text and dark/1.3×-text runs. Final versioned APK installed successfully; cold startup reached the normal login screen after location permission was declined.
+- Native debug app/test APK builds pass. Lint: zero errors, 37 warnings, two hints (including existing dependency/lint-plugin and asset issues).
+- PDF rendered through Android PdfRenderer; XLSX structure, CSV contents, PNG decoding, empty reports and sharing grants checked on-device. Screenshots visually reviewed; oversized search label corrected and PDF page background made explicit.
+- APK: `apk_release/vehiwallet_apk_1.2.0.apk`, version `1.2.0` / `120`, 32,238,667 bytes, SHA-256 `5619c85b6ae3ad20d7d830449e2fa2686b3a2c62838c3a6df5f5a93cfee05d11`. Existing debug signature verified. Binary remains Git-ignored; older releases were not overwritten.
+- No production Firebase records were modified. Live persistence/security-rule acceptance, physical-device/GPS accuracy, cross-device serialization and production signing remain outside the verified checks.
+
+### Git delivery
+
+This entry accompanies `feat(mobile): deliver native history analytics and 1.2.0 APK`. The containing commit records the exact source revision; push success is verified against `origin/main` after publication rather than guessed in advance. Do not amend solely to embed this commit's own hash. Every future source change must update this log; every finalized APK also requires the release README.
+
 ## 2026-09-14 — Mobile UI/UX surgery and APK 1.1.0
 
 ### Change

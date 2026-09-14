@@ -8,6 +8,8 @@ import com.pratha.vehiwallet.domain.model.DashboardStats
 import com.pratha.vehiwallet.domain.model.FuelLog
 import com.pratha.vehiwallet.domain.model.FuelLogEngine
 import com.pratha.vehiwallet.domain.model.FuelLogInput
+import com.pratha.vehiwallet.domain.model.FuelLogFormPolicy
+import com.pratha.vehiwallet.domain.model.FuelLocationRequestPolicy
 import com.pratha.vehiwallet.domain.model.FuelPriceField
 import com.pratha.vehiwallet.domain.model.FuelPricingState
 import com.pratha.vehiwallet.domain.model.OtherChargeInput
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
@@ -33,6 +36,7 @@ class DashboardViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
+    private val deviceLocationRequests = FuelLocationRequestPolicy()
 
     init {
         updateState { it.copy(fuelDateMillis = System.currentTimeMillis()) }
@@ -95,6 +99,7 @@ class DashboardViewModel @Inject constructor(
                         userName = fullName,
                         email = session.email.orEmpty(),
                         fuelType = profile?.fuelType.orEmpty(),
+                        fuelFormType = if (it.editingFuelLogId == null && !it.fuelFormTypeEdited) profile?.fuelType.orEmpty() else it.fuelFormType,
                         fuelLogs = fuelLogs,
                         serviceLogs = serviceLogs,
                         otherCharges = otherCharges,
@@ -124,19 +129,39 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun onOdometerChanged(value: String) = updateState { current -> syncFuelForm(current.copy(odometerReading = value)) }
-    fun onFuelDateChanged(value: Long) = updateState { current ->
+    fun onOdometerChanged(value: String) = updateFuelState { current -> syncFuelForm(current.copy(odometerReading = value)) }
+    fun onFuelDateChanged(value: Long) = updateFuelState { current ->
         syncFuelForm(current.copy(fuelDateMillis = value))
     }
     fun onFuelVolumeChanged(value: String) = updateFuelPricing(value, FuelPriceField.VOLUME)
     fun onFuelPriceChanged(value: String) = updateFuelPricing(value, FuelPriceField.PRICE)
     fun onFuelTotalCostChanged(value: String) = updateFuelPricing(value, FuelPriceField.TOTAL)
-    fun onLocationChanged(value: String) = updateState { current -> syncFuelForm(current.copy(location = value)) }
-    fun setLocationFromDevice(value: String) {
+    fun onFuelTypeChanged(value: String) = updateFuelState { current ->
+        syncFuelForm(current.copy(fuelFormType = value, fuelFormTypeEdited = true))
+    }
+    fun onLocationChanged(value: String) {
+        if (uiState.value.isSavingFuel) return
+        deviceLocationRequests.onManualEdit()
+        updateFuelState { current -> syncFuelForm(current.copy(location = value)) }
+    }
+
+    fun beginDeviceLocationRequest(): Long? {
+        val state = uiState.value
+        return deviceLocationRequests.begin(state.editingFuelLogId != null, state.location, state.isSavingFuel)
+    }
+
+    // Without a captured request token an old callback cannot be distinguished from a new form.
+    @Deprecated("Capture beginDeviceLocationRequest() before requesting location and return its token")
+    @Suppress("UNUSED_PARAMETER")
+    fun setLocationFromDevice(value: String) = Unit
+
+    fun setLocationFromDevice(value: String, requestToken: Long) {
+        val state = uiState.value
+        if (!deviceLocationRequests.accept(requestToken, state.editingFuelLogId != null, state.location, state.isSavingFuel, value)) return
         updateState { current ->
             syncFuelForm(
                 current.copy(
-                    location = value,
+                    location = value.trim(),
                     message = "Auto location mapped successfully.",
                     isError = false
                 )
@@ -149,15 +174,15 @@ class DashboardViewModel @Inject constructor(
             }
         }
     }
-    fun onNotesChanged(value: String) = updateState { current -> syncFuelForm(current.copy(notes = value)) }
-    fun onFullTankChanged(value: Boolean) = updateState { current -> syncFuelForm(current.copy(fullTank = value)) }
-    fun onMeterLevelChanged(value: String) = updateState { current -> syncFuelForm(current.copy(meterLevel = value)) }
-    fun onMeterLevelAfterChanged(value: String) = updateState { current -> syncFuelForm(current.copy(meterLevelAfter = value)) }
+    fun onNotesChanged(value: String) = updateFuelState { current -> syncFuelForm(current.copy(notes = value)) }
+    fun onFullTankChanged(value: Boolean) = updateFuelState { current -> syncFuelForm(current.copy(fullTank = value)) }
+    fun onMeterLevelChanged(value: String) = updateFuelState { current -> syncFuelForm(current.copy(meterLevel = value)) }
+    fun onMeterLevelAfterChanged(value: String) = updateFuelState { current -> syncFuelForm(current.copy(meterLevelAfter = value)) }
 
-    fun onServiceStationChanged(value: String) = updateState { it.copy(serviceStation = value) }
-    fun onServiceOdometerChanged(value: String) = updateState { it.copy(serviceOdometer = value) }
-    fun onServiceAmountChanged(value: String) = updateState { it.copy(serviceAmount = value) }
-    fun onServiceNotesChanged(value: String) = updateState { it.copy(serviceNotes = value) }
+    fun onServiceStationChanged(value: String) = updateServiceState { it.copy(serviceStation = value) }
+    fun onServiceOdometerChanged(value: String) = updateServiceState { it.copy(serviceOdometer = value) }
+    fun onServiceAmountChanged(value: String) = updateServiceState { it.copy(serviceAmount = value) }
+    fun onServiceNotesChanged(value: String) = updateServiceState { it.copy(serviceNotes = value) }
 
     fun onOtherCategoryChanged(value: String) = updateState { it.copy(otherCategory = value) }
     fun onOtherAmountChanged(value: String) = updateState { it.copy(otherAmount = value) }
@@ -165,6 +190,7 @@ class DashboardViewModel @Inject constructor(
 
     fun addFuelLog() {
         val state = uiState.value
+        if (state.isSavingFuel) return
         if (state.isPreviewMode) {
             updateState {
                 it.copy(
@@ -184,13 +210,17 @@ class DashboardViewModel @Inject constructor(
         val price = state.fuelPrice.toDoubleOrNull() ?: return
         val total = state.fuelTotalCost.toDoubleOrNull() ?: return
         val meterLevel = state.meterLevel.toIntOrNull()
-        val meterLevelAfter = state.meterLevelAfter.toIntOrNull()
+        val original = state.editingFuelLog
+        val meterLevelAfter = if (original != null) original.meterLevelAfter else state.meterLevelAfter.toIntOrNull()
 
+        // Set synchronously before launching so a second tap cannot enqueue another save.
+        updateState { it.copy(isSavingFuel = true, message = null, isError = false) }
+        deviceLocationRequests.reset()
         viewModelScope.launch {
-            runCatching {
+            try {
                 val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
                 val profile = userRepository.getUserProfile(session.uid)
-                val mileageMethod = profile?.mileageMethod ?: state.mileageMethod
+                val mileageMethod = original?.mileageMethod ?: profile?.mileageMethod ?: state.mileageMethod
                 val trigger = profile?.fuelGaugeTrigger ?: state.fuelGaugeTrigger
                 val gaugeEnabled = profile?.gaugeTriggerEnabled ?: state.gaugeTriggerEnabled
                 val input = FuelLogInput(
@@ -199,72 +229,26 @@ class DashboardViewModel @Inject constructor(
                     fuelVolume = volume,
                     fuelPrice = price,
                     fuelTotalCost = total,
-                    fuelType = if (state.fuelType.isBlank()) "Fuel" else state.fuelType,
+                    fuelType = state.fuelFormType.trim().ifBlank { original?.fuelType ?: "Fuel" },
                     location = state.location.trim(),
                     notes = state.notes.trim(),
                     fullTank = state.fullTank,
                     meterLevel = meterLevel,
                     meterLevelAfter = meterLevelAfter,
                     mileageMethod = mileageMethod,
-                    gaugeTriggerLevel = trigger,
-                    gaugeTriggerEnabled = gaugeEnabled,
+                    gaugeTriggerLevel = if (original != null) original.gaugeTriggerLevel else trigger,
+                    gaugeTriggerEnabled = if (original != null) original.gaugeTriggerEnabled else gaugeEnabled,
                     mileageValue = null,
-                    dateMillis = normalizedDate(state.fuelDateMillis)
+                    dateMillis = state.fuelDateMillis
                 )
 
-                if (state.editingFuelLogId == null) {
-                    val created = fuelLogRepository.addFuelLog(
-                        uid = session.uid,
-                        userEmail = state.email,
-                        userName = state.userName,
-                        input = input
-                    )
-                    val recalculated = FuelLogEngine.recalculateMileage(
-                        logs = state.fuelLogs + created,
-                        defaultGaugeTrigger = trigger,
-                        defaultGaugeEnabled = gaugeEnabled
-                    )
-                    fuelLogRepository.upsertFuelLogs(recalculated)
-                } else {
-                    fuelLogRepository.updateFuelLog(
-                        logId = state.editingFuelLogId,
-                        uid = session.uid,
-                        userEmail = state.email,
-                        userName = state.userName,
-                        input = input
-                    )
-                    val updatedLogs = state.fuelLogs.map { log ->
-                        if (log.id == state.editingFuelLogId) {
-                            log.copy(
-                                stationName = input.stationName,
-                                odometerReading = input.odometerReading,
-                                fuelVolume = input.fuelVolume,
-                                fuelPrice = input.fuelPrice,
-                                fuelTotalCost = input.fuelTotalCost,
-                                fuelType = input.fuelType,
-                                location = input.location,
-                                notes = input.notes,
-                                fullTank = input.fullTank,
-                                meterLevel = input.meterLevel,
-                                meterLevelAfter = input.meterLevelAfter,
-                                mileageMethod = input.mileageMethod,
-                                gaugeTriggerLevel = input.gaugeTriggerLevel,
-                                gaugeTriggerEnabled = input.gaugeTriggerEnabled,
-                                dateMillis = input.dateMillis
-                            )
-                        } else {
-                            log
-                        }
-                    }
-                    val recalculated = FuelLogEngine.recalculateMileage(
-                        logs = updatedLogs,
-                        defaultGaugeTrigger = trigger,
-                        defaultGaugeEnabled = gaugeEnabled
-                    )
-                    fuelLogRepository.upsertFuelLogs(recalculated)
-                }
-            }.onSuccess {
+                val savedLogs = fuelLogRepository.saveFuelLogAndRecalculate(
+                    uid = session.uid, userEmail = state.email, userName = state.userName,
+                    input = input, logId = state.editingFuelLogId,
+                    defaultGaugeTrigger = trigger, defaultGaugeEnabled = gaugeEnabled
+                )
                 updateState { clearFuelForm(it).copy(
+                    fuelLogs = savedLogs.sortedByDescending { log -> log.dateMillis },
                     message = if (state.editingFuelLogId == null) {
                         "Fuel log added successfully."
                     } else {
@@ -273,7 +257,9 @@ class DashboardViewModel @Inject constructor(
                     isError = false
                 ) }
                 refresh()
-            }.onFailure { err ->
+            } catch (err: CancellationException) {
+                throw err
+            } catch (err: Exception) {
                 AppDiagnostics.error("Fuel save failed: ${err.message}", page = "fuel")
                 updateState {
                     it.copy(
@@ -281,12 +267,15 @@ class DashboardViewModel @Inject constructor(
                         isError = true
                     )
                 }
+            } finally {
+                updateState { it.copy(isSavingFuel = false) }
             }
         }
     }
 
     fun addServiceLog() {
         val state = uiState.value
+        if (state.isSavingService) return
         if (state.isPreviewMode) {
             updateState {
                 it.copy(
@@ -296,27 +285,27 @@ class DashboardViewModel @Inject constructor(
             }
             return
         }
-        val odometer = state.serviceOdometer.toDoubleOrNull()
-        val amount = state.serviceAmount.toDoubleOrNull()
+        val odometer = FuelLogFormPolicy.positiveFinite(state.serviceOdometer)
+        val amount = FuelLogFormPolicy.positiveFinite(state.serviceAmount)
         if (state.serviceStation.isBlank() || odometer == null || amount == null) {
-            updateState { it.copy(message = "Enter station, odometer, and amount for service.", isError = true) }
+            updateState { it.copy(message = "Enter a station and positive, finite odometer and amount for service.", isError = true) }
             return
         }
 
+        updateState { it.copy(isSavingService = true, message = null, isError = false) }
         viewModelScope.launch {
-            runCatching {
+            try {
                 val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
                 expenseRepository.addServiceLog(
                     uid = session.uid,
                     userEmail = state.email,
                     input = ServiceInput(
-                        stationName = state.serviceStation,
+                        stationName = state.serviceStation.trim(),
                         odometer = odometer,
                         amount = amount,
                         notes = state.serviceNotes
                     )
                 )
-            }.onSuccess {
                 updateState {
                     it.copy(
                         message = "Service entry added.",
@@ -328,7 +317,9 @@ class DashboardViewModel @Inject constructor(
                     )
                 }
                 refresh()
-            }.onFailure { err ->
+            } catch (err: CancellationException) {
+                throw err
+            } catch (err: Exception) {
                 AppDiagnostics.error("Service add failed: ${err.message}", page = "service")
                 updateState {
                     it.copy(
@@ -340,6 +331,8 @@ class DashboardViewModel @Inject constructor(
                         isError = true
                     )
                 }
+            } finally {
+                updateState { it.copy(isSavingService = false) }
             }
         }
     }
@@ -401,20 +394,25 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun startEditingFuelLog(log: FuelLog) {
+        if (uiState.value.isSavingFuel) return
+        deviceLocationRequests.reset()
         updateState { current ->
             syncFuelForm(
                 current.copy(
                     fuelDateMillis = log.dateMillis,
-                    odometerReading = FuelLogEngine.formatNumber(log.odometerReading),
-                    fuelVolume = FuelLogEngine.formatNumber(log.fuelVolume),
-                    fuelPrice = FuelLogEngine.formatNumber(log.fuelPrice),
-                    fuelTotalCost = FuelLogEngine.formatNumber(log.fuelTotalCost),
+                    odometerReading = log.odometerReading.toString(),
+                    fuelVolume = log.fuelVolume.toString(),
+                    fuelPrice = log.fuelPrice.toString(),
+                    fuelTotalCost = log.fuelTotalCost.toString(),
+                    fuelFormType = log.fuelType,
+                    fuelFormTypeEdited = false,
                     location = log.stationName.ifBlank { log.location },
                     notes = log.notes,
                     fullTank = log.fullTank,
                     meterLevel = log.meterLevel?.toString().orEmpty(),
                     meterLevelAfter = log.meterLevelAfter?.toString().orEmpty(),
                     editingFuelLogId = log.id,
+                    editingFuelLog = log,
                     message = "Editing selected fuel log.",
                     isError = false
                 )
@@ -423,6 +421,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun cancelFuelEditing() {
+        if (uiState.value.isSavingFuel) return
         updateState { clearFuelForm(it).copy(message = "Fuel edit cancelled.", isError = false) }
     }
 
@@ -467,14 +466,23 @@ class DashboardViewModel @Inject constructor(
         _uiState.value = transform(_uiState.value)
     }
 
+    private inline fun updateFuelState(transform: (DashboardUiState) -> DashboardUiState) {
+        if (!uiState.value.isSavingFuel) updateState(transform)
+    }
+
+    private inline fun updateServiceState(transform: (DashboardUiState) -> DashboardUiState) {
+        if (!uiState.value.isSavingService) updateState(transform)
+    }
+
     private fun updateFuelPricing(value: String, editedField: FuelPriceField) {
-        updateState { current ->
+        updateFuelState { current ->
             val nextState = when (editedField) {
                 FuelPriceField.VOLUME -> current.copy(fuelVolume = value)
                 FuelPriceField.PRICE -> current.copy(fuelPrice = value)
                 FuelPriceField.TOTAL -> current.copy(fuelTotalCost = value)
             }
-            val synced = FuelLogEngine.synchronizePricing(
+            val pricing = FuelPricingState(nextState.fuelVolume, nextState.fuelPrice, nextState.fuelTotalCost)
+            val synced = if (listOf(pricing.volume, pricing.price, pricing.total).any { it.toDoubleOrNull()?.isFinite() == false }) pricing else FuelLogEngine.synchronizePricing(
                 state = FuelPricingState(
                     volume = nextState.fuelVolume,
                     price = nextState.fuelPrice,
@@ -494,7 +502,7 @@ class DashboardViewModel @Inject constructor(
 
     private fun syncFuelForm(state: DashboardUiState): DashboardUiState {
         val previewMileage = state.fuelVolume.toDoubleOrNull()
-            ?.takeIf { it > 0 }
+            ?.takeIf { it.isFinite() && it > 0 }
             ?.let { volume ->
                 val draftLog = buildDraftFuelLog(state, volume) ?: return@let null
                 val recalculated = FuelLogEngine.recalculateMileage(
@@ -502,7 +510,7 @@ class DashboardViewModel @Inject constructor(
                     defaultGaugeTrigger = draftLog.gaugeTriggerLevel ?: 1,
                     defaultGaugeEnabled = draftLog.gaugeTriggerEnabled != false
                 )
-                recalculated.firstOrNull { it.id == draftLog.id }?.mileageValue
+                recalculated.firstOrNull { it.id == draftLog.id }?.mileageValue?.takeIf { it.isFinite() }
             }
 
         return state.copy(draftMileageValue = previewMileage)
@@ -514,6 +522,8 @@ class DashboardViewModel @Inject constructor(
         val price = state.fuelPrice.toDoubleOrNull() ?: return null
         val total = state.fuelTotalCost.toDoubleOrNull() ?: return null
         val meterLevel = state.meterLevel.toIntOrNull() ?: return null
+        if (listOf(volume, odometer, price, total).any { !it.isFinite() || it <= 0 }) return null
+        val original = state.editingFuelLog
         return FuelLog(
             id = state.editingFuelLogId ?: "__draft__",
             uid = "__draft__",
@@ -524,26 +534,29 @@ class DashboardViewModel @Inject constructor(
             fuelVolume = volume,
             fuelPrice = price,
             fuelTotalCost = total,
-            fuelType = if (state.fuelType.isBlank()) "Fuel" else state.fuelType,
+            fuelType = state.fuelFormType.trim().ifBlank { original?.fuelType ?: "Fuel" },
             location = state.location.trim(),
             notes = state.notes.trim(),
             fullTank = state.fullTank,
             meterLevel = meterLevel,
-            meterLevelAfter = state.meterLevelAfter.toIntOrNull(),
-            mileageMethod = state.mileageMethod,
-            gaugeTriggerLevel = state.fuelGaugeTrigger,
-            gaugeTriggerEnabled = state.gaugeTriggerEnabled,
+            meterLevelAfter = if (original != null) original.meterLevelAfter else state.meterLevelAfter.toIntOrNull(),
+            mileageMethod = state.fuelFormMileageMethod,
+            gaugeTriggerLevel = if (original != null) original.gaugeTriggerLevel else state.fuelGaugeTrigger,
+            gaugeTriggerEnabled = if (original != null) original.gaugeTriggerEnabled else state.gaugeTriggerEnabled,
             mileageValue = null,
             dateMillis = normalizedDate(state.fuelDateMillis)
         )
     }
 
     private fun clearFuelForm(state: DashboardUiState): DashboardUiState {
+        deviceLocationRequests.reset()
         return DashboardUiState(
             isLoading = state.isLoading,
             userName = state.userName,
             email = state.email,
             fuelType = state.fuelType,
+            fuelFormType = state.fuelType,
+            isSavingService = state.isSavingService,
             fuelLogs = state.fuelLogs,
             serviceLogs = state.serviceLogs,
             otherCharges = state.otherCharges,
@@ -567,22 +580,8 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun validateFuelForm(state: DashboardUiState): String? {
-        val missing = buildList {
-            if (normalizedDate(state.fuelDateMillis) <= 0L) add("date")
-            if (state.location.isBlank()) add("fuel station")
-            if (state.fuelType.isBlank()) add("fuel type")
-            if (state.odometerReading.toDoubleOrNull()?.takeIf { it > 0 } == null) add("odometer reading")
-            if (state.fuelVolume.toDoubleOrNull()?.takeIf { it > 0 } == null) add("fuel volume")
-            if (state.fuelPrice.toDoubleOrNull()?.takeIf { it > 0 } == null) add("fuel price per litre")
-            if (state.fuelTotalCost.toDoubleOrNull()?.takeIf { it > 0 } == null) add("total fuel cost")
-            if (state.meterLevel.toIntOrNull() == null) add("fuel level before refuelling")
-            if (state.meterLevel.toIntOrNull()?.let { it !in 0..8 } == true) add("fuel level before refuelling (0–8)")
-        }
-        return if (missing.isEmpty()) {
-            null
-        } else {
-            "Please complete the required fields: ${missing.joinToString(", ")}."
-        }
+        return FuelLogFormPolicy.validate(state.fuelDateMillis, state.location, state.odometerReading,
+            state.fuelVolume, state.fuelPrice, state.fuelTotalCost, state.meterLevel)
     }
 
     private fun normalizedDate(dateMillis: Long): Long = if (dateMillis > 0L) dateMillis else System.currentTimeMillis()

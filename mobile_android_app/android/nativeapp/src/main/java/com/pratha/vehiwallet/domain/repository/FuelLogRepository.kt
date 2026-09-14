@@ -10,4 +10,10 @@ interface FuelLogRepository {
     suspend fun updateFuelLog(logId: String, uid: String, userEmail: String, userName: String, input: FuelLogInput)
     suspend fun upsertFuelLogs(logs: List<FuelLog>)
     suspend fun deleteFuelLog(logId: String)
+
+    /** Fetch current history and atomically save the entry and changed derived mileage. */
+    suspend fun saveFuelLogAndRecalculate(
+        uid: String, userEmail: String, userName: String, input: FuelLogInput,
+        logId: String? = null, defaultGaugeTrigger: Int = 1, defaultGaugeEnabled: Boolean = true
+    ): List<FuelLog>
 }
