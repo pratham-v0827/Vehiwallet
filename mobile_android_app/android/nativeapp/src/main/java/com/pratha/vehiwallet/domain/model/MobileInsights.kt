@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.util.TimeZone
 
 enum class InsightTimeRange(val label: String) {
-    DAYS_7("7D"), DAYS_30("30D"), MONTHS_3("3M"), MONTHS_6("6M"), YEAR_1("1Y"), ALL("All");
+    DAYS_7("7D"), DAYS_30("30D"), MONTHS_3("3M"), MONTHS_6("Last 6 Months"), YEAR_1("1Y"), ALL("All");
 
     /** Rolling windows ending on today, inclusive; month/year windows use calendar arithmetic. */
     fun dates(today: HistoryDate): HistoryDateRange = HistoryDateRange(
@@ -49,7 +49,10 @@ data class PeriodInsights(
     val costPerKm: Double?,
     val fuelLogCount: Int,
     val serviceLogCount: Int,
-    val otherChargeCount: Int
+    val otherChargeCount: Int,
+    val consumedFuel: Double? = null,
+    val applicableFuelCost: Double? = null,
+    val consumptionBasis: String = ""
 )
 
 /** Current month-to-date and the complete previous calendar month, each with independent coverage. */
@@ -70,7 +73,7 @@ object MobileInsights {
         fuelLogs: List<FuelLog>, serviceLogs: List<ServiceLog>, otherCharges: List<OtherCharge>,
         dates: HistoryDateRange, timeZone: TimeZone
     ): PeriodInsights {
-        val fuel = fuelLogs.filter { dates.contains(it.dateMillis, timeZone) }
+        val fuel = fuelLogs.filter { it.dateMillis > 0 && dates.contains(it.dateMillis, timeZone) }.distinct()
         val service = serviceLogs.filter { dates.contains(it.dateMillis, timeZone) }
         val other = otherCharges.filter { dates.contains(it.dateMillis, timeZone) }
         val fuelAmounts = fuel.map { it.fuelTotalCost }
@@ -81,12 +84,9 @@ object MobileInsights {
             sumAmounts(fuelAmounts), sumAmounts(serviceAmounts), sumAmounts(otherAmounts),
             sumAmounts(allAmounts), allAmounts.count { !validAmount(it) }
         )
-        val distance = observedDistance(readings(fuel, service))
-        val costPerKm = distance.kilometers?.takeIf { it > 0.0 }?.let { km ->
-            // An incomplete cost numerator cannot support a trustworthy cost/km.
-            spend.total?.takeIf { spend.ignoredAmountCount == 0 }?.div(km)?.takeIf { it.isFinite() }
-        }
-        return PeriodInsights(dates, spend, distance, costPerKm, fuel.size, service.size, other.size)
+        val interval = FuelAnalytics.calculate(fuel)
+        return PeriodInsights(dates, spend, interval.distance, interval.costPerKm, fuel.size, service.size, other.size,
+            interval.consumedLiters, interval.applicableCost, interval.consumptionBasis)
     }
 
     fun monthly(
@@ -109,11 +109,11 @@ object MobileInsights {
     fun dailyDistance(
         fuelLogs: List<FuelLog>, serviceLogs: List<ServiceLog>,
         dates: HistoryDateRange, timeZone: TimeZone
-    ): List<DailyDistance> = readings(fuelLogs, serviceLogs)
-        .filter { dates.contains(it.millis, timeZone) }
-        .groupBy { HistoryDate.fromMillis(it.millis, timeZone) }
+    ): List<DailyDistance> = fuelLogs
+        .filter { it.dateMillis > 0 && dates.contains(it.dateMillis, timeZone) }
+        .groupBy { HistoryDate.fromMillis(it.dateMillis, timeZone) }
         .toSortedMap()
-        .map { (date, observations) -> DailyDistance(date, observedDistance(observations)) }
+        .map { (date, observations) -> DailyDistance(date, FuelAnalytics.calculate(observations).distance) }
 
     fun recap(
         fuelLogs: List<FuelLog>, serviceLogs: List<ServiceLog>, otherCharges: List<OtherCharge>,
@@ -123,29 +123,6 @@ object MobileInsights {
         dailyDistance(fuelLogs, serviceLogs, dates, timeZone)
     )
 
-    private fun readings(fuel: List<FuelLog>, service: List<ServiceLog>): List<Reading> =
-        fuel.map { Reading(it.dateMillis, it.odometerReading) } +
-            service.map { Reading(it.dateMillis, it.odometer) }
-
-    private fun observedDistance(readings: List<Reading>): ObservedDistance {
-        val ordered = readings.sortedBy { it.millis }
-        fun result(km: Double?, coverage: DistanceCoverage) = ObservedDistance(
-            km, coverage, ordered.size, ordered.firstOrNull()?.millis, ordered.lastOrNull()?.millis
-        )
-        if (ordered.any { !it.odometer.isFinite() || it.odometer < 0.0 }) {
-            return result(null, DistanceCoverage.INVALID_READINGS)
-        }
-        // Reject resets/decreases anywhere in the chronology, even when final minus first is positive.
-        // Conflicting readings at the same instant have no knowable order.
-        if (ordered.zipWithNext().any { (a, b) ->
-                b.odometer < a.odometer || (a.millis == b.millis && a.odometer != b.odometer)
-            }) return result(null, DistanceCoverage.INVALID_READINGS)
-        if (ordered.size < 2 || ordered.first().millis == ordered.last().millis) {
-            return result(null, DistanceCoverage.INSUFFICIENT)
-        }
-        return result(ordered.last().odometer - ordered.first().odometer, DistanceCoverage.OBSERVED)
-    }
-
     private fun validAmount(amount: Double): Boolean = amount.isFinite() && amount >= 0.0
 
     private fun sumAmounts(amounts: List<Double>): Double? = amounts.asSequence()
@@ -153,5 +130,4 @@ object MobileInsights {
         .fold(BigDecimal.ZERO) { total, amount -> total.add(BigDecimal.valueOf(amount)) }
         .toDouble().takeIf { it.isFinite() }
 
-    private data class Reading(val millis: Long, val odometer: Double)
 }

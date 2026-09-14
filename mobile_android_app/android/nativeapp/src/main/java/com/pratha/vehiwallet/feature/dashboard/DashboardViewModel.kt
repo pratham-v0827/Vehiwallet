@@ -230,7 +230,7 @@ class DashboardViewModel @Inject constructor(
                     fuelPrice = price,
                     fuelTotalCost = total,
                     fuelType = state.fuelFormType.trim().ifBlank { original?.fuelType ?: "Fuel" },
-                    location = state.location.trim(),
+                    location = if(original != null && state.location.trim() == original.stationName.trim()) original.location else state.location.trim(),
                     notes = state.notes.trim(),
                     fullTank = state.fullTank,
                     meterLevel = meterLevel,
@@ -400,10 +400,10 @@ class DashboardViewModel @Inject constructor(
             syncFuelForm(
                 current.copy(
                     fuelDateMillis = log.dateMillis,
-                    odometerReading = log.odometerReading.toString(),
-                    fuelVolume = log.fuelVolume.toString(),
-                    fuelPrice = log.fuelPrice.toString(),
-                    fuelTotalCost = log.fuelTotalCost.toString(),
+                    odometerReading = log.odometerReading.takeIf { it.isFinite() }?.toString().orEmpty(),
+                    fuelVolume = log.fuelVolume.takeIf { it.isFinite() }?.toString().orEmpty(),
+                    fuelPrice = log.fuelPrice.takeIf { it.isFinite() }?.toString().orEmpty(),
+                    fuelTotalCost = log.fuelTotalCost.takeIf { it.isFinite() }?.toString().orEmpty(),
                     fuelFormType = log.fuelType,
                     fuelFormTypeEdited = false,
                     location = log.stationName.ifBlank { log.location },

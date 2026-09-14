@@ -54,7 +54,9 @@ internal suspend fun findNearbyStations(context: Context): List<NearbyStation> {
                     val tags = row.optJSONObject("tags") ?: continue
                     val name = tags.optString("name").ifBlank { tags.optString("brand") }.ifBlank { tags.optString("operator") }
                     if(name.isBlank()) continue
-                    val locality = listOf(tags.optString("addr:suburb"), tags.optString("addr:city")).filter { it.isNotBlank() }.joinToString(", ")
+                    val locality = listOf(tags.optString("addr:suburb").ifBlank { tags.optString("addr:neighbourhood") },
+                        tags.optString("addr:city").ifBlank { tags.optString("addr:town") }, tags.optString("addr:postcode"))
+                        .filter { it.isNotBlank() && it.lowercase() !in listOf("null", "undefined", "n/a") }.distinct().joinToString(", ")
                     val deltaLat = Math.toRadians(rowLat - lat)
                     val deltaLon = Math.toRadians(rowLon - lon)
                     val a = sin(deltaLat / 2).pow(2) + cos(Math.toRadians(lat)) * cos(Math.toRadians(rowLat)) * sin(deltaLon / 2).pow(2)

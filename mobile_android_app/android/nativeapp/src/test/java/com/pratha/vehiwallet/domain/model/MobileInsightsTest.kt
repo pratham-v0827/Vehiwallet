@@ -19,7 +19,7 @@ class MobileInsightsTest {
         expected.forEach { (range, start) ->
             assertEquals(HistoryDateRange(start, today), range.dates(today))
         }
-        assertEquals(listOf("7D", "30D", "3M", "6M", "1Y", "All"), InsightTimeRange.values().map { it.label })
+        assertEquals(listOf("7D", "30D", "3M", "Last 6 Months", "1Y", "All"), InsightTimeRange.values().map { it.label })
         assertEquals(HistoryDate(2023, 3, 1), InsightTimeRange.YEAR_1.dates(HistoryDate(2024, 2, 29)).start)
         assertEquals(HistoryDate(2024, 3, 1), InsightTimeRange.MONTHS_3.dates(HistoryDate(2024, 5, 31)).start)
     }
@@ -47,7 +47,7 @@ class MobileInsightsTest {
         }
     }
 
-    @Test fun distanceUsesChronologicalEndpointsFromBothLogTypesInsidePeriod() {
+    @Test fun distanceUsesFuelEndpointsAndIgnoresServiceOdometers() {
         val logs = listOf(
             fuel("last", "2024-03-30T18:00:00", 1400.0, 200.0),
             fuel("outside", "2024-02-29T23:59:59", 0.0, 9999.0),
@@ -55,13 +55,13 @@ class MobileInsightsTest {
         )
         val services = listOf(service(date = "2024-03-02T10:00:00", odo = 1000.0, cost = 80.0))
         val result = MobileInsights.period(logs, services, listOf(other(cost = 20.0)), march, utc)
-        assertEquals(400.0, result.distance.kilometers!!, 0.0)
+        assertEquals(100.0, result.distance.kilometers!!, 0.0)
         assertEquals(400.0, result.spend.total!!, 0.0)
         assertEquals(1.0, result.costPerKm!!, 0.0)
-        assertEquals(3, result.distance.readingCount)
+        assertEquals(2, result.distance.readingCount)
         assertEquals(DistanceCoverage.OBSERVED, result.distance.coverage)
         assertTrue(result.distance.label.contains("partial"))
-        assertEquals(services.single().dateMillis, result.distance.firstReadingMillis)
+        assertEquals(logs.last().dateMillis, result.distance.firstReadingMillis)
         assertEquals(logs.first().dateMillis, result.distance.lastReadingMillis)
         assertEquals(result, MobileInsights.period(logs.reversed(), services, listOf(other(cost = 20.0)), march, utc))
     }
@@ -84,7 +84,7 @@ class MobileInsightsTest {
     }
 
     @Test fun flatOdometerMeansObservedZeroButNoCostPerKm() {
-        val result = MobileInsights.period(listOf(fuel()), listOf(service(odo = 1000.0)), emptyList(), march, utc)
+        val result = MobileInsights.period(listOf(fuel(), fuel("later", "2024-03-11T12:00:00", 1000.0)), emptyList(), emptyList(), march, utc)
         assertEquals(0.0, result.distance.kilometers!!, 0.0)
         assertEquals(DistanceCoverage.OBSERVED, result.distance.coverage)
         assertNull(result.costPerKm)
@@ -105,8 +105,8 @@ class MobileInsightsTest {
 
     @Test fun sameInstantConflictsAreInvalidAndDuplicateInstantAloneIsInsufficient() {
         listOf(1000.0, 1100.0).forEach { odo ->
-            val result = MobileInsights.period(listOf(fuel()),
-                listOf(service(date = "2024-03-10T12:00:00", odo = odo)), emptyList(), march, utc)
+            val result = MobileInsights.period(listOf(fuel(), fuel("same-time", "2024-03-10T12:00:00", odo)),
+                emptyList(), emptyList(), march, utc)
             assertEquals(if (odo == 1000.0) DistanceCoverage.INSUFFICIENT else DistanceCoverage.INVALID_READINGS,
                 result.distance.coverage)
             assertNull(result.distance.kilometers)
@@ -114,13 +114,13 @@ class MobileInsightsTest {
         val duplicate = fuel()
         val result = MobileInsights.period(listOf(duplicate, duplicate.copy(id = "duplicate")),
             listOf(service()), emptyList(), march, utc)
-        assertEquals(100.0, result.distance.kilometers!!, 0.0)
+        assertNull(result.distance.kilometers)
     }
 
     @Test fun invalidOdometersCannotBecomeDistance() {
         listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -1.0).forEach { odo ->
             val result = MobileInsights.period(listOf(fuel(odo = odo)), listOf(service()), emptyList(), march, utc)
-            assertEquals(DistanceCoverage.INVALID_READINGS, result.distance.coverage)
+            assertEquals(DistanceCoverage.INSUFFICIENT, result.distance.coverage)
             assertNull(result.distance.kilometers)
             assertNull(result.costPerKm)
         }
@@ -135,7 +135,7 @@ class MobileInsightsTest {
         assertEquals(0.0, result.spend.fuel!!, 0.0)
         assertEquals(0.0, result.spend.service!!, 0.0)
         assertEquals(25.0, result.spend.total!!, 0.0)
-        assertEquals(100.0, result.distance.kilometers!!, 0.0)
+        assertNull(result.distance.kilometers)
         assertNull(result.costPerKm)
     }
 
@@ -148,7 +148,7 @@ class MobileInsightsTest {
         val ratio = MobileInsights.period(listOf(fuel(odo = 0.0, cost = Double.MAX_VALUE)),
             listOf(service(odo = Double.MIN_VALUE, cost = 0.0)), emptyList(), march, utc)
         assertNull(ratio.costPerKm)
-        val category = MobileInsights.period(listOf(fuel(cost = Double.MAX_VALUE), fuel(cost = Double.MAX_VALUE)),
+        val category = MobileInsights.period(listOf(fuel(cost = Double.MAX_VALUE), fuel(id = "second", cost = Double.MAX_VALUE)),
             emptyList(), emptyList(), march, utc)
         assertNull(category.spend.fuel)
         assertNull(category.spend.total)
@@ -160,7 +160,7 @@ class MobileInsightsTest {
         assertEquals(0.3, result.spend.total!!, 0.0)
         val free = MobileInsights.period(listOf(fuel(cost = 0.0)), listOf(service(cost = 0.0)),
             emptyList(), march, utc)
-        assertEquals(0.0, free.costPerKm!!, 0.0)
+        assertNull(free.costPerKm)
     }
 
     @Test fun monthlyUsesMonthToDateAndFullPriorMonthWithIndependentReadings() {
@@ -176,8 +176,8 @@ class MobileInsightsTest {
         assertEquals(30.0, result.prior.spend.total!!, 0.0)
         assertNull(result.prior.distance.kilometers)
         assertEquals(120.0, result.current.spend.total!!, 0.0)
-        assertEquals(200.0, result.current.distance.kilometers!!, 0.0)
-        assertEquals(0.6, result.current.costPerKm!!, 0.0)
+        assertNull(result.current.distance.kilometers)
+        assertNull(result.current.costPerKm)
         assertEquals(HistoryDate(2024, 3, 15), result.current.dates.end)
         val january = MobileInsights.monthly(emptyList(), emptyList(), emptyList(), HistoryDate(2024, 1, 1), utc)
         assertEquals(HistoryDate(2023, 12, 1), january.prior.dates.start)
@@ -192,7 +192,7 @@ class MobileInsightsTest {
         assertEquals(MobileInsights.period(logs, services, listOf(other(cost = 25.0)), march, utc), recap.period)
         assertEquals(200.0, recap.period.distance.kilometers!!, 0.0)
         assertEquals(listOf(HistoryDate(2024, 3, 10), HistoryDate(2024, 3, 12)), recap.dailyDistance.map { it.date })
-        assertEquals(50.0, recap.dailyDistance.first().distance.kilometers!!, 0.0)
+        assertNull(recap.dailyDistance.first().distance.kilometers)
         assertNull(recap.dailyDistance.last().distance.kilometers)
         assertEquals(DistanceCoverage.INSUFFICIENT, recap.dailyDistance.last().distance.coverage)
         assertTrue(MobileInsights.dailyDistance(emptyList(), emptyList(), march, utc).isEmpty())

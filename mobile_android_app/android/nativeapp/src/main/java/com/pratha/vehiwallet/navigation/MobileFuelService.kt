@@ -30,6 +30,23 @@ import java.util.*
 
 @Composable internal fun MobileFuel(state: DashboardUiState, vm: DashboardViewModel, back: () -> Unit, navigate: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
+    var detailId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editReturnId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun openEdit(log: FuelLog) {
+        editReturnId = log.id; detailId = null; vm.startEditingFuelLog(log); tab = 0
+    }
+    fun returnFromEdit() {
+        if(state.isSavingFuel) return
+        val returnId = editReturnId
+        editReturnId = null
+        vm.cancelFuelEditing(); tab = 1; detailId = returnId
+    }
+    androidx.activity.compose.BackHandler(enabled = state.editingFuelLogId != null) { returnFromEdit() }
+    LaunchedEffect(state.editingFuelLogId, state.isSavingFuel) {
+        if(state.editingFuelLogId == null && !state.isSavingFuel && editReturnId != null) {
+            detailId = editReturnId; editReturnId = null; tab = 1
+        }
+    }
     var search by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(HistorySort.NEWEST_FIRST.name) }
     var start by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -100,7 +117,7 @@ import java.util.*
             vm.onFuelDateChanged(Calendar.getInstance().apply { set(y, m, d); set(Calendar.MILLISECOND, 0) }.timeInMillis)
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
     }
-    ScreenList("Fuel", AppRoute.Fuel.route, back, navigate) {
+    ScreenList("Fuel", AppRoute.Fuel.route, { if(state.editingFuelLogId != null) returnFromEdit() else back() }, navigate) {
         item { PrimaryTabRow(tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text(if(state.editingFuelLogId == null) "Add entry" else "Edit entry") })
             Tab(tab == 1, { tab = 1 }, text = { Text("History") })
@@ -158,7 +175,7 @@ import java.util.*
                     enabled = !state.isSavingFuel && !state.isLoading) {
                     Text(if(state.isSavingFuel) "Saving…" else if(state.editingFuelLogId == null) "Save fuel entry" else "Save changes")
                 }
-                if(state.editingFuelLogId != null) TextButton({ vm.cancelFuelEditing(); submitted = false }, enabled = !state.isSavingFuel) { Text("Cancel editing") }
+                if(state.editingFuelLogId != null) TextButton({ returnFromEdit(); submitted = false }, enabled = !state.isSavingFuel) { Text("Cancel editing") }
             } }
         } else {
             item { HistoryControls(search, { search = it }, HistorySort.valueOf(sort), { sort = it.name }, start, end, station,
@@ -167,21 +184,23 @@ import java.util.*
             if(filtered.isEmpty() && !state.isLoading) item { EmptyState(if(state.fuelLogs.isEmpty()) "No fuel records yet" else "No matching fuel records",
                 if(state.fuelLogs.isEmpty()) "Add your first refill to start tracking." else "Try a different search or clear your filters.") }
             items(filtered, key = { it.id }) { log ->
-                Panel(Modifier.clickable { vm.startEditingFuelLog(log); tab = 0; typing = false }) {
+                Panel(Modifier.clickable { detailId = log.id }) {
                     Row {
                         Column(Modifier.weight(1f)) {
-                            Text(log.stationName.ifBlank { log.location.ifBlank { "Unnamed station" } }, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Caption(dateLabel(log.dateMillis) + " · " + number(log.odometerReading) + " km")
+                            Text(FuelRecordPresentation.station(log).name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            FuelRecordPresentation.station(log).address.takeIf { it.isNotBlank() }?.let { Caption(it) }
+                            Caption(dateLabel(log.dateMillis) + " · " + MetricFormat.distance(log.odometerReading) + " km")
                         }
                         Text(money(log.fuelTotalCost), fontWeight = FontWeight.SemiBold)
                     }
                     Caption(number(log.fuelVolume) + " L · " + money(log.fuelPrice) + "/L · " + (log.mileageValue?.let { number(it) + " km/L" } ?: "Mileage pending"))
-                    Row { Caption(if(log.fullTank) "Full tank" else "Partial refill"); Spacer(Modifier.weight(1f)); Text("Edit", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+                    Row { Caption(if(log.fullTank) "Full tank" else "Partial refill"); Spacer(Modifier.weight(1f)); IconButton({ openEdit(log) }) { Icon(Icons.Outlined.Edit, "Edit fuel record") } }
                     if(log.notes.isNotBlank()) Text(log.notes, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
     }
+    detailId?.let { id -> state.fuelLogs.find { it.id == id }?.let { log -> FuelRecordDetails(log, state.fuelLogs, { detailId = null }, { openEdit(log) }) } }
     if(export) FuelExportSheet(filtered, state.fuelLogs, "Search: " + search.ifBlank { "none" } + "; station: " + station.ifBlank { "all" } +
         "; dates: " + (start?.let(::dateLabel) ?: "any") + " – " + (end?.let(::dateLabel) ?: "any") + "; " + sortLabel(HistorySort.valueOf(sort))) { export = false }
 }

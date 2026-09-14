@@ -11,19 +11,24 @@ Vehiwallet is a vehicle expense tracker for recording fuel, service, and other v
 
 ## Product capabilities
 
-### Native Android 1.2.0
+### Native Android 1.3.0
 
-The native Compose app now has compact fuel and service entry/history tabs, circular monthly insight stories, period-based analytics, and grouped profile/settings screens. This release changes the native app only; the Capacitor web bundle and `web_app/` are unchanged.
+The native Compose app has compact fuel/service entry and history, monthly insight stories, shared fuel analytics, read-only record receipts, and an account/settings hub. Version 1.3.0 corrects interval calculations and refines navigation and branding; it does not rewrite the application. The Capacitor web bundle and `web_app/` are unchanged.
 
 - Fuel history combines text search, inclusive local-date and station filters, and seven deterministic sort orders. The filter sheet uses draft selections until Apply is pressed.
 - Export either the current filtered/sorted rows or all fuel records as a real PDF, UTF-8 CSV, or XLSX workbook. Files are generated offline in app cache and shared through Android content URIs. Exports contain user details and notes: review the destination before sharing.
-- Analytics supports 7D, 30D, 3M, 6M, 1Y and All windows. Tap bars for details, swipe to browse, and share individual chart images as PNG. Chart-image export supports at most 200 observations; select a shorter period when needed.
-- Distance is observed between consistent logged odometer readings inside the selected period, not GPS trip distance. Incomplete coverage is labelled; unavailable distance/cost-per-km is not fabricated. Daily distance needs at least two readings on the same day. Litres represent fuel purchased, not necessarily consumed.
+- Home and Analytics default to the same **Last 6 Months** calendar window. Analytics also supports 7D, 30D, 3M, 1Y and All. Tap bars for details, swipe to browse, and share charts as PNG (at most 200 observations; shorten the period when needed).
+- Distance uses the latest minus earliest valid **fuel** odometer in the period, never service readings, odometer sums or a fabricated zero for missing readings. Fewer than two valid events, decreasing chronology and conflicting duplicates fail gracefully. Daily distance needs two distinct-time fuel events on that day; overnight gaps are not interpolated.
+- Estimated consumed litres exclude the newest fill by default. When both interval boundaries are explicitly full-tank records using the full-tank method, the existing replenishment convention is used instead: opening fill excluded, closing refill measures prior use. This does not mean the newly purchased fuel was consumed immediately.
+- Fuel cost/km uses prior applicable fuel purchases divided by observed distance. It excludes the newest purchase, service and other costs, and is unavailable for zero distance or incomplete/invalid interval prices and quantities. This is an estimate, not exact tank-inventory valuation. Purchase/spend charts still show actual purchases, including the latest fill.
+- A normal history tap opens read-only **Fuel Record Details**. Only the pencil/Edit action opens the form. Back/cancel returns to the record/history context. Details and receipts reuse the shared interval calculation for the previous fueling event through the selected record.
+- Download an intentionally rendered receipt PNG with Android's file picker, share its image through the native share sheet, or export a PDF. Station and available address components are displayed separately; missing area/pincode is never invented.
+- The home header uses a circular app icon and centered gradient wordmark. Profile holds account identity, Profile Settings, General Settings, Security Settings, Help, Feedback & Suggestions and confirmed Sign Out. Password management sends the existing secure reset link to the signed-in email.
 - A blank new fuel form can suggest nearby named stations using the existing Overpass provider. Suggestions match nearby results and recorded stations locally after a debounce. Manual entry works without permissions/network. Edits retain the saved station, including when an earlier location callback arrives late.
 - Fuel updates preserve unknown Firestore fields and hidden legacy after-level/mileage settings. The changed entry and affected mileage fields commit in one batch. Saves require a fresh server read; offline writes and cross-device serialization are not provided by this client-only change.
 - Service history is complete and searchable/filterable/sortable. Service entry retains its existing save-time date behavior. Native service edit/delete and native fuel deletion UI were not added; existing repository/web operations remain available.
 
-Release details: [`apk_release/README.md`](apk_release/README.md). Verification and limitations: [`mobile_android_app/TEST_REPORT_1.2.0.md`](mobile_android_app/TEST_REPORT_1.2.0.md).
+Release details: [`apk_release/README.md`](apk_release/README.md). Verification and limitations: [`mobile_android_app/TEST_REPORT_1.3.0.md`](mobile_android_app/TEST_REPORT_1.3.0.md). Earlier release evidence remains in [`mobile_android_app/TEST_REPORT_1.2.0.md`](mobile_android_app/TEST_REPORT_1.2.0.md).
 
 ### Existing cross-platform capabilities
 
@@ -72,7 +77,7 @@ Important entry points:
 - Firebase repositories: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/data/repository/`
 - Shared Compose design system: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/core/designsystem/`
 
-The native app uses Kotlin, Jetpack Compose, Navigation Compose, Hilt, Kotlin coroutines, Firebase Auth/Firestore, and DataStore. The fuel domain engine is centralized in `FuelLogEngine.kt` so pricing synchronization and mileage recalculation do not depend on a particular screen.
+The native app uses Kotlin, Jetpack Compose, Navigation Compose, Hilt, Kotlin coroutines, Firebase Auth/Firestore, and DataStore. `FuelLogEngine.kt` owns pricing synchronization and saved mileage recalculation. `FuelAnalytics.kt` owns fuel-only distance, estimated consumption and cost/km; `MobileInsights.kt` centralizes period filtering. `FuelRecordPresentation.kt` supplies shared receipt/detail rows and sanitized station addresses. No new Firestore schema or cached aggregate collection is required.
 
 ## Data model and persistence
 
@@ -155,7 +160,7 @@ cd mobile_android_app/android
 .\gradlew.bat :nativeapp:testDebugUnitTest :nativeapp:assembleDebug
 ```
 
-Manual regression should cover authentication, dashboard navigation, fuel add/edit/delete, search and filters, pricing calculations, mileage recalculation, legacy records, settings, analytics, service, other charges, and responsive layouts. QA evidence belongs under `web_app/test_reports/`.
+Manual regression should cover authentication, dashboard navigation, fuel add/edit/delete, search and filters, pricing calculations, mileage recalculation, legacy records, settings, analytics, service, other charges, and responsive layouts. Native release reports belong in `mobile_android_app/TEST_REPORT_<version>.md`; local screenshots/exports stay in the ignored APK workspace. Web QA reports belong under `web_app/test_reports/`.
 
 ## Git workflow
 

@@ -4,18 +4,18 @@ This folder is the local release workspace for versioned Vehiwallet APKs.
 
 ## Current release
 
-- Version: `1.2.0`
-- Version code: `120`
-- File: `vehiwallet_apk_1.2.0.apk`
+- Version: `1.3.0`
+- Version code: `130`
+- File: `vehiwallet_apk_1.3.0.apk`
 - Variant: native Android debug APK
 - Source build module: `mobile_android_app/android/nativeapp`
 - Package: `com.pratha.vehiwallet`
 - Build command: `:nativeapp:assembleDebug`
-- Verified size: `32,238,667` bytes (built 2026-09-14)
-- SHA-256: `5619c85b6ae3ad20d7d830449e2fa2686b3a2c62838c3a6df5f5a93cfee05d11`
+- Verified size: `32,320,336` bytes (built 2026-09-14)
+- SHA-256: `68dbc77697fade804c0a5a2e1b15a9546a29aebad4956081f8b514f6d2337d84`
 - Signing: existing Android Debug certificate; APK Signature Scheme v2 verified with `apksigner`. Not a production-signed Play Store package.
 - Minimum Android API: `24`; target API: `36`.
-- Checks: 66 JVM tests; 10 Android emulator tests passed in both light/default-text and dark/1.3×-text runs (API 36.1); build success; lint 0 errors / 37 warnings / 2 hints. Final APK installation and cold launch verified. See the [test report](../mobile_android_app/TEST_REPORT_1.2.0.md) for scope and limitations.
+- Checks: 87 JVM tests passed. All 15 emulator tests passed in light/default-text coverage (suite plus targeted journey rerun) and in a complete dark/1.3×-text run (API 36.1, 106.62 seconds). Native debug build success; lint 0 errors / 40 warnings / 2 hints. The finalized APK installed and cold startup reached Login after declining location permission. See the [test report](../mobile_android_app/TEST_REPORT_1.3.0.md) for scope and limitations.
 
 APK binaries in this folder are ignored by Git so the repository does not grow with generated build artifacts. This README remains tracked so the release convention and current version are visible to every contributor.
 
@@ -41,6 +41,19 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 
 ## Release history
 
+### 1.3.0 — 2026-09-14
+
+Backward-compatible feature/fix release, version code `130`.
+
+- Unified Home/Analytics under **Last 6 Months** and one fuel-only interval calculator. Distance excludes service odometers and missing-value zero defaults; estimated consumed fuel excludes the newest fill except when reliable full-tank replenishment accounting applies.
+- Fixed fuel cost/km to exclude the newest purchase and non-fuel costs. Added duplicate/conflict, missing-value, zero-distance, non-finite and overflow protections.
+- Added read-only Fuel Record Details, explicit edit controls and history-aware Back/cancel/save behavior.
+- Added designed record PNG/PDF receipts, native image sharing and file-picker downloads. Reused available station area/city/pincode data without inventing missing fields.
+- Refined circular-icon/gradient-wordmark header; moved identity to Profile and added grouped account/settings/security/support actions with confirmed Sign Out.
+- Kept web code and finalized 1.0.0/1.1.0/1.2.0 APKs unchanged. Tests use local fixtures; live Firebase mutations, real email delivery, physical-device/GPS verification and production signing are not claimed.
+- Source revision is the commit containing this release entry: `git log -1 --format=%H -- apk_release/README.md`.
+- Finalized artifact: `vehiwallet_apk_1.3.0.apk`, 32,320,336 bytes, SHA-256 above. Binary and QA screenshots remain Git-ignored; the release notes remain tracked.
+
 ### 1.2.0 — 2026-09-14
 
 Backward-compatible feature release, version code `120`.
@@ -53,7 +66,7 @@ Backward-compatible feature release, version code `120`.
 - Fixed delayed location callbacks overwriting historical/manual stations. The 1.1.0 initializer guard alone did not cover this race; this release guards the callback using a form-generation token.
 - Fixed duplicate fuel/service submissions and rejected non-finite numeric inputs. Fuel save batches now patch only the edited fields and affected mileage values, preserving unknown and hidden legacy fields.
 - Preserved existing web code and finalized 1.0.0 / 1.1.0 APKs.
-- Finalized artifact: `vehiwallet_apk_1.2.0.apk`, 32,238,667 bytes; SHA-256 above. Source is the commit containing this release entry; obtain its hash with `git log -1 --format=%H -- apk_release/README.md`.
+- Finalized artifact: `vehiwallet_apk_1.2.0.apk`, 32,238,667 bytes; SHA-256 `5619c85b6ae3ad20d7d830449e2fa2686b3a2c62838c3a6df5f5a93cfee05d11`. Source: `b30d0dd7de345a0dc0e2ecd3eec24128cd711e40`. Its original mixed-record distance/cost semantics are superseded by 1.3.0.
 - Remaining acceptance: staging/live Firebase writes, real GPS station accuracy, physical-device verification, and production signing. These are not claimed as tested.
 
 ### 1.1.0
