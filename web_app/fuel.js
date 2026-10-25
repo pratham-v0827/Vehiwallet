@@ -164,8 +164,10 @@ function prefillById(id) {
   form.location.value = d.location || "";
   form.notes.value = d.notes || "";
   form.full_tank.checked = d.full_tank === true;
-  form.meter_level.value = Number.isFinite(Number(d.meter_level)) ? String(Number(d.meter_level)) : "";
-  form.meter_level_after.value = Number.isFinite(Number(d.meter_level_after)) ? String(Number(d.meter_level_after)) : "";
+  // Number(null) is 0: a missing level must stay blank so an edit does not write 0 over it.
+  const levelText = (value) => value === null || value === undefined || String(value).trim() === "" || !Number.isFinite(Number(value)) ? "" : String(Number(value));
+  form.meter_level.value = levelText(d.meter_level);
+  form.meter_level_after.value = levelText(d.meter_level_after);
   const date = dateValue(d);
   form.date_local.value = date ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
   mileageNote.textContent = `Editing ${date ? date.toLocaleDateString() : "fuel entry"}`;
@@ -429,18 +431,25 @@ function bindForm() {
 
     const data = Object.fromEntries(new FormData(form).entries());
     const error = document.getElementById("form-error");
-    const required = [["odometer_reading", "Enter the odometer reading."], ["fuel_volume", "Enter the fuel volume."], ["fuel_price", "Enter the fuel price per litre."], ["fuel_total_cost", "Enter the total fuel cost."], ["fuel_type", "Enter the fuel type."], ["date_local", "Choose the date and time."], ["location", "Enter the fuel station or location."], ["meter_level", "Enter the fuel level before filling."], ["meter_level_after", "Enter the fuel level after filling."]];
+    const required = [["odometer_reading", "Enter the odometer reading."], ["fuel_volume", "Enter the fuel volume."], ["fuel_price", "Enter the fuel price per litre."], ["fuel_total_cost", "Enter the total fuel cost."], ["fuel_type", "Enter the fuel type."], ["date_local", "Choose the date and time."], ["location", "Enter the fuel station or location."], ["meter_level", "Enter the fuel level before filling."]];
     const missing = required.find(([key]) => !String(data[key] ?? "").trim());
     const numbers = ["odometer_reading", "fuel_volume", "fuel_price", "fuel_total_cost", "meter_level", "meter_level_after"];
     const invalidNumber = numbers.find((key) => data[key] !== "" && !Number.isFinite(Number(data[key])));
     const invalidRange = ["fuel_volume", "fuel_price", "fuel_total_cost"].find((key) => Number(data[key]) <= 0);
-    const invalidLevel = ["meter_level", "meter_level_after"].find((key) => !Number.isInteger(Number(data[key])) || Number(data[key]) < 0 || Number(data[key]) > 12);
+    const invalidLevel = ["meter_level", "meter_level_after"].find((key) => String(data[key] ?? "").trim() !== "" && (!Number.isInteger(Number(data[key])) || Number(data[key]) < 0 || Number(data[key]) > 12));
     if (missing || invalidNumber || invalidRange || invalidLevel) {
       error.textContent = missing?.[1] || (invalidLevel ? "Fuel levels must be whole numbers from 0 to 12." : "Enter valid positive numbers for volume, price and total cost.");
       return;
     }
-    if (historyFilters.from && historyFilters.to && historyFilters.from > historyFilters.to) { error.textContent = "The history date range is invalid."; return; }
     const customDate = data.date_local ? new Date(data.date_local) : null;
+    const original = editingId ? cachedLogs.find((log) => log.id === editingId) : null;
+    const locationText = String(data.location || "").trim();
+    // The Android app reads station_name/station_address first; keep them in step when the station text changes.
+    const stationChanged = !original || locationText !== String(original.location ?? "").trim();
+    const stationFields = stationChanged ? {
+      station_name: locationText, station_address: "", station_area: "", station_city: "", station_state: "",
+      station_pincode: "", station_lat: null, station_lon: null, location_accuracy_m: null, station_osm_id: ""
+    } : {};
     const entry = {
       uid: currentUser.uid,
       user_email: currentUser.email || "",
@@ -450,12 +459,13 @@ function bindForm() {
       fuel_price: Number(data.fuel_price),
       fuel_total_cost: Number(data.fuel_total_cost),
       fuel_type: data.fuel_type,
-      location: data.location,
+      location: locationText,
+      ...stationFields,
       notes: data.notes || "",
       date: customDate ? Timestamp.fromDate(customDate) : serverTimestamp(),
       full_tank: data.full_tank === "on",
       meter_level: data.meter_level === "" ? null : Number(data.meter_level),
-      meter_level_after: data.meter_level_after === "" ? null : Number(data.meter_level_after),
+      meter_level_after: String(data.meter_level_after ?? "").trim() === "" ? (original?.meter_level_after ?? null) : Number(data.meter_level_after),
       mileage_method: currentSettings.mileage_method || "full_tank"
     };
     const wasEditing = Boolean(editingId);
