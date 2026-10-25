@@ -4,6 +4,7 @@ import com.pratha.vehiwallet.domain.model.DashboardStats
 import com.pratha.vehiwallet.domain.model.FuelLog
 import com.pratha.vehiwallet.domain.model.OtherCharge
 import com.pratha.vehiwallet.domain.model.ServiceLog
+import com.pratha.vehiwallet.domain.model.StationAddressFormat
 import com.pratha.vehiwallet.domain.model.StationPlace
 
 data class DashboardUiState(
@@ -15,6 +16,7 @@ data class DashboardUiState(
     val fuelFormTypeEdited: Boolean = false,
     val isSavingFuel: Boolean = false,
     val isSavingService: Boolean = false,
+    val isSavingOther: Boolean = false,
     val fuelLogs: List<FuelLog> = emptyList(),
     val serviceLogs: List<ServiceLog> = emptyList(),
     val otherCharges: List<OtherCharge> = emptyList(),
@@ -31,9 +33,13 @@ data class DashboardUiState(
     val fuelTotalCost: String = "",
     /** Station name typed or chosen in the form (kept as `location` for compatibility). */
     val location: String = "",
-    /** Postal address shown under the station: area, city, state and pincode. */
-    val stationAddress: String = "",
-    /** Structured place from GPS/OpenStreetMap; null when typed by hand. */
+    /** Postal address of the station, one field per part so each can be corrected; street comes from map data. */
+    val stationStreet: String = "",
+    val stationArea: String = "",
+    val stationCity: String = "",
+    val stationState: String = "",
+    val stationPincode: String = "",
+    /** Structured place from GPS or the map; null when typed by hand. */
     val stationPlace: StationPlace? = null,
     val stationFieldsEdited: Boolean = false,
     val fuelDateUserSet: Boolean = false,
@@ -60,4 +66,10 @@ data class DashboardUiState(
     val forceLogout: Boolean = false
 ) {
     val fuelFormMileageMethod: String get() = editingFuelLog?.mileageMethod ?: mileageMethod
+
+    /** "Street, Area, City, State – PIN" from the address fields. */
+    val stationAddress: String get() = StationAddressFormat.format(stationArea, stationCity, stationState, stationPincode, stationStreet)
+
+    /** A non-blank PIN code that is not 6 digits starting 1–9. */
+    val stationPincodeInvalid: Boolean get() = stationPincode.isNotBlank() && !StationAddressFormat.isValidPincode(stationPincode)
 }

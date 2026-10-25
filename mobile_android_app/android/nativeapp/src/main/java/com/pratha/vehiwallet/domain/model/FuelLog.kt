@@ -23,6 +23,7 @@ data class FuelLog(
     val dateMillis: Long,
     // Structured station location (1.4.0+). Absent on older records; never fabricated.
     val stationAddress: String = "",
+    val stationStreet: String = "",
     val stationArea: String = "",
     val stationCity: String = "",
     val stationState: String = "",
