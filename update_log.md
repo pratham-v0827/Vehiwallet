@@ -4,6 +4,29 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-10-25 — Location accuracy, full station address, fill-to-fill stats and APK 1.4.0
+
+### Changes and root causes
+
+- **High-accuracy location.** 1.3.0 took one balanced-power fix and searched 10 km. `preciseFix()` now waits up to 12 s for `PRIORITY_HIGH_ACCURACY` updates and keeps the best reading (stopping at ≤25 m). Overpass search uses 3 km and 3 fallback endpoints. A station is auto-selected only at ≤50 m accuracy, ≤150 m distance and a ≥40 m gap to the next pump; otherwise the user picks from a nearby list with distances.
+- **Full station address.** Only the pump name was stored. New entries also save `station_address`, `station_area`, `station_city`, `station_state`, `station_pincode`, `station_lat`, `station_lon`, `location_accuracy_m` and `station_osm_id`. Missing parts come from OSM tags, Android `Geocoder`, then Nominatim, and stay blank if no provider returns them. These Firestore fields are additive; `location` is still written as the composite string for the web app. Reads are type-tolerant, so one malformed legacy document no longer breaks the history load.
+- **Distance, consumed fuel and cost/km.** 1.3.0 measured only between readings inside the period and failed completely on any single decreasing or zero odometer, so consumed fuel and cost/km were usually empty. `FuelAnalytics.forWindow` now measures fill to fill: a period's intervals are those that end in it, anchored on the last fill before it. Out-of-sequence or missing readings are skipped using the longest non-decreasing sequence, their purchases still count, and Home/Analytics flag skipped fills in red.
+- **Fuel form UX.** Station name with find-nearby button; editable "Area, city, pincode" with GPS accuracy; status line for no fix, coarse location, permission off (Settings shortcut) and network failure; a date **and time** chip ("Now" stamps at save time); a previous-fill odometer hint and a "Save anyway" confirmation for out-of-sequence odometers; clearer labels. History shows time and address, and search matches address and fuel type.
+- **Privacy.** The launch-time location prompt was removed (now asked from the fuel form). The silent upload of the device location to `users/{uid}.app_last_location_label` was removed.
+- **Web.** Number inputs use `step="any"`, so prices like ₹94.72 save. The after-level is optional, and editing keeps the stored level. Station edits write `station_name` and clear the structured station fields so Android shows them. A stray history-filter check that blocked saving was removed.
+- **Defects found and fixed while verifying the drafted changes:** the auto-lookup re-opened the system permission dialog after every save/tab switch; History opened scrolled past its header after an edit; an Overpass outage was shown as "no stations within 3 km"; a revoked permission was reported as a network error; an in-flight GPS result could overwrite a typed address; "Unmapped location" could be saved as a station name; a split payment was flagged as a skipped reading; the service station filter no longer matched trimmed names; and the web edit form turned a missing gauge level into 0. Details are in `mobile_android_app/TEST_REPORT_1.4.0.md`.
+- Version `1.4.0` / `140`. Updated README, release README and the new test report.
+
+### Verification and delivery
+
+- JVM: 98 passed, 0 failures/errors/skips (95 from the drafted changes and 3 added for the fixes above). Old-semantics expectations in `MobileInsightsTest`/`FuelAnalyticsTest` were updated to the documented fill-to-fill behaviour; none were deleted. `:nativeapp:assembleDebug` passed. Lint: 0 errors, 40 warnings, 2 hints (unchanged from 1.3.0; none in 1.4.0 code). `node --check web_app/fuel.js` passed.
+- Emulator (`Medium_Phone_API_36.1`, Android 16): all 15 connected tests passed in 77.4 s (light theme, default text). Dark/1.3× text was not rerun.
+- On the emulator, the versioned APK installed fresh and cold-launched to Login without a location prompt. A temporary, uncommitted probe confirmed a ±5 m high-accuracy fix and reverse geocoding to "Kasba Peth, Pune, Maharashtra – 411011". All three Overpass endpoints timed out from both the emulator and the host, so the **nearby-station list and auto-selection were not observed**; the form showed the new "couldn't reach the station map service" message.
+- No CSV export was available, so the stats were not checked against real user data.
+- APK: `apk_release/vehiwallet_apk_1.4.0.apk` and `G:\VehiWallet-Releases\1.4.0\` (with release notes and `SHA256SUMS.txt`): 32,397,228 bytes, SHA-256 `c6deff7f68182b2ca0e7d868f28da89ddaaebece78781355b3e65a6821e1a026`. `aapt` confirms `com.pratha.vehiwallet`, 140, 1.4.0. `apksigner` verifies the Android Debug v2 signature. Older APKs were not overwritten; the 1.3.0 checksum is unchanged. `G:\VehiWallet-Releases` also holds older `v0.6.0`–`v0.9.0` folders in a different layout; they were left untouched.
+- Not verified: physical-device GPS accuracy, Overpass station lookup on a device, live Firebase writes of the new fields and security rules, browser testing of the web changes, production signing.
+- Delivered as five staged commits (analytics, location, fuel-form UX, web, release) ending with `release: version 1.4.0`. Push success is verified against `origin/main` after publication.
+
 ## 2026-09-14 — Fuel interval fixes, record receipts and APK 1.3.0
 
 ### Changes and root causes
