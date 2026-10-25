@@ -4,18 +4,18 @@ This folder is the local release workspace for versioned Vehiwallet APKs.
 
 ## Current release
 
-- Version: `1.4.0`
-- Version code: `140`
-- File: `vehiwallet_apk_1.4.0.apk` (also published to `G:\VehiWallet-Releases\1.4.0\` with `RELEASE_NOTES_1.4.0.md` and `SHA256SUMS.txt`)
-- Variant: native Android debug APK
+- Version: `1.5.0`
+- Version code: `150`
+- File: `vehiwallet_apk_1.5.0.apk` (also published to `G:\VehiWallet-Releases\1.5.0\` with `RELEASE_NOTES_1.5.0.md` and `SHA256SUMS.txt`)
+- Variant: native Android debug APK, built without `MAPS_API_KEY` (OpenStreetMap station data and map)
 - Source build module: `mobile_android_app/android/nativeapp`
 - Package: `com.pratha.vehiwallet`
 - Build command: `:nativeapp:assembleDebug`
-- Verified size: `32,397,228` bytes (built 2026-10-25)
-- SHA-256: `c6deff7f68182b2ca0e7d868f28da89ddaaebece78781355b3e65a6821e1a026`
+- Verified size: `33,052,584` bytes (built 2026-10-26)
+- SHA-256: `fbc014bb10192eb3e103f4717e52ad2a8b9df22550a793317919ef008fe54330`
 - Signing: existing Android Debug certificate; APK Signature Scheme v2 verified with `apksigner`. Not a production-signed Play Store package.
 - Minimum Android API: `24`; target API: `36`.
-- Checks: 98 JVM tests passed; all 15 emulator tests passed (API 36.1, light/default text, 77.4 s); debug build success; lint 0 errors / 40 warnings / 2 hints. The finalized APK installed fresh and cold-launched to Login without a location prompt. On the emulator, the GPS fix and address geocoding were confirmed. The Overpass station search was unreachable from the test network, so the nearby-station list was not observed. See the [test report](../mobile_android_app/TEST_REPORT_1.4.0.md).
+- Checks: 109 JVM tests passed. 16/16 emulator tests passed (API 36.1, 126.4 s), including a screen tour with real emulator GPS. Screenshots reviewed in light and dark/1.3× text. Debug build success; lint 0 errors / 42 warnings / 1 hint. The APK installed and cold-launched to the sign-in screen. The Google Maps path is untested (no key). See the [test report](../mobile_android_app/TEST_REPORT_1.5.0.md).
 
 APK binaries in this folder are ignored by Git so the repository does not grow with generated build artifacts. This README remains tracked so the release convention and current version are visible to every contributor.
 
@@ -40,6 +40,17 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 - [ ] Review the diff and push the commit without force-pushing.
 
 ## Release history
+
+### 1.5.0 — 2026-10-26
+
+Backward-compatible feature release, version code `150`.
+
+- Fixed "couldn't reach the station map service": replaced the failing Overpass API with Photon/Nominatim (OpenStreetMap), with optional Google Places when a Maps Platform key is configured.
+- Added station type-ahead, nearby chips and a map picker with tappable pumps; area, city, PIN code and state are filled into separate fields. Additive Firestore field `station_street`.
+- Redesigned every screen on a new design system: five-tab navigation with Expenses (Service + Other), Home summary card, sectioned fuel form with a gauge control, month-grouped history, receipt-style details, snackbars, and dark mode and large text checked.
+- Fixed Other-charge double saves and non-positive amounts, and added a confirmation for admin deletes.
+- Finalized artifact: `vehiwallet_apk_1.5.0.apk`, 33,052,584 bytes, SHA-256 above. Source revision is the commit containing this entry.
+- Not claimed: the Google Maps/Places path (no key), physical-device GPS, live Firebase writes, production signing.
 
 ### 1.4.0 — 2026-10-25
 
