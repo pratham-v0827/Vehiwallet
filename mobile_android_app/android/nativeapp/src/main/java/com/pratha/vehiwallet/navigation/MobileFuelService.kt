@@ -3,6 +3,7 @@ package com.pratha.vehiwallet.navigation
 
 import android.Manifest
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -27,6 +31,7 @@ import com.pratha.vehiwallet.domain.model.*
 import com.pratha.vehiwallet.feature.dashboard.*
 import kotlinx.coroutines.*
 import java.util.*
+import kotlin.math.roundToInt
 
 @Composable internal fun MobileFuel(state: DashboardUiState, vm: DashboardViewModel, back: () -> Unit, navigate: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -60,64 +65,125 @@ import java.util.*
     val zone = TimeZone.getDefault()
     val filtered = remember(state.fuelLogs, search, sort, start, end, station) {
         HistoryQuery(search, HistoryDateRange(start?.let { HistoryDate.fromMillis(it, zone) }, end?.let { HistoryDate.fromMillis(it, zone) }),
-            HistorySort.valueOf(sort)).filterFuel(state.fuelLogs, zone).filter { station.isBlank() || it.stationName == station }
+            HistorySort.valueOf(sort)).filterFuel(state.fuelLogs, zone)
+            .filter { station.isBlank() || FuelRecordPresentation.station(it).name.equals(station, ignoreCase = true) }
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(state)
     var pendingToken by remember { mutableStateOf<Long?>(null) }
-    var locationHint by remember { mutableStateOf("") }
+    var locationStatus by remember { mutableStateOf("") }
+    var locationProblem by remember { mutableStateOf(false) }
+    var permissionBlocked by remember { mutableStateOf(false) }
     var locating by remember { mutableStateOf(false) }
-    var nearby by remember { mutableStateOf<List<String>>(emptyList()) }
+    var nearby by remember { mutableStateOf<List<StationPlace>>(emptyList()) }
+    var position by remember { mutableStateOf<StationPlace?>(null) }
+    var showNearby by remember { mutableStateOf(false) }
     var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
     var typing by remember { mutableStateOf(false) }
+    fun hasPermission(name: String) = ContextCompat.checkSelfPermission(context, name) == PackageManager.PERMISSION_GRANTED
     fun locate(token: Long) {
-        locating = true
-        locationHint = "Finding nearby fuel stations…"
+        locating = true; locationProblem = false; permissionBlocked = false
+        locationStatus = if (hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)) "Getting a precise GPS fix…"
+            else "Precise location is off, so results may be approximate. Getting your position…"
         scope.launch {
             try {
-                val stations = findNearbyStations(context)
-                nearby = stations.map { it.label }
-                if(latest.editingFuelLogId == null && latest.location.isBlank()) {
-                    stations.firstOrNull()?.let { vm.setLocationFromDevice(it.label, token) }
-                    locationHint = if(stations.isEmpty()) "No nearby station found. Enter a station manually."
-                        else "Nearest mapped station suggested. Check the name before saving."
+                when (val result = lookUpStations(context)) {
+                    is StationLookup.NoFix -> { locationStatus = result.reason; locationProblem = true; nearby = emptyList() }
+                    is StationLookup.Found -> {
+                        nearby = result.stations.take(8)
+                        position = result.position
+                        showNearby = result.stations.isNotEmpty()
+                        val accuracy = "GPS ±" + result.fix.accuracyMeters.roundToInt() + " m"
+                        val auto = StationMatch.autoSelect(result.fix, result.stations)
+                        locationStatus = when {
+                            auto != null && vm.setPlaceFromDevice(auto, token) ->
+                                "Selected the station " + distanceLabel(auto.distanceMeters) + " away ($accuracy). Not right? Pick another below."
+                            result.fix.accuracyMeters > StationMatch.GOOD_ACCURACY_METERS ->
+                                "Location is only accurate to ±" + result.fix.accuracyMeters.roundToInt() + " m, so nothing was filled in. Choose your station below."
+                            result.stations.isEmpty() -> {
+                                val here = result.position
+                                val areaAdded = here != null && here.address.isNotBlank() && vm.setPlaceFromDevice(here, token)
+                                locationProblem = result.searchFailed
+                                (if (result.searchFailed) "Couldn't reach the station map service ($accuracy). Check your internet connection and type the station name"
+                                 else "No fuel station found within 3 km ($accuracy). Type the station name") +
+                                    (if (areaAdded) "; your current area was added." else ".")
+                            }
+                            else -> "Nearest station is " + distanceLabel(result.stations.first().distanceMeters) +
+                                " away ($accuracy). Choose the one you're at below."
+                        }
+                    }
                 }
             } catch(e: Exception) {
                 if(e is CancellationException) throw e
-                locationHint = "Location unavailable. You can enter a station manually."
+                locationStatus = "Couldn't reach the map service. Check your internet connection or type the station."
+                locationProblem = true
             } finally { locating = false }
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         val token = pendingToken
         if(result.values.any { it } && token != null) locate(token)
-        else locationHint = "Location permission declined. Enter a station manually."
+        else {
+            locationStatus = "Location permission is off. Allow it in Settings to find nearby stations, or type the station."
+            locationProblem = true; permissionBlocked = true
+        }
     }
-    fun requestLocation() {
-        val token = vm.beginDeviceLocationRequest() ?: return
+    fun requestLocation(explicit: Boolean) {
+        val token = (if (explicit) vm.beginExplicitLocationRequest() else vm.beginDeviceLocationRequest()) ?: return
         pendingToken = token
-        if(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locate(token)
+        if(hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) || hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION)) locate(token)
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
-    // Only a genuinely blank create form requests location. Edits and user-entered text never do.
-    LaunchedEffect(Unit) { if(state.editingFuelLogId == null && state.location.isBlank()) requestLocation() }
-    LaunchedEffect(state.editingFuelLogId) { typing = false; suggestions = emptyList(); locationHint = "" }
+    fun choose(place: StationPlace) {
+        vm.chooseStation(place)
+        showNearby = false
+        locationStatus = place.name + " selected" + (place.distanceMeters?.let { " · " + distanceLabel(it) + " away" } ?: "") + "."
+        locationProblem = false
+        if (place.address.isBlank() || place.pincode.isBlank()) scope.launch {
+            val completed = runCatching { completeAddress(context, place) }.getOrNull() ?: return@launch
+            // Apply only if the user hasn't moved on to a different station meanwhile.
+            if (latest.stationPlace == place && completed != place) vm.chooseStation(completed)
+        }
+    }
+    // A fresh blank create form looks up nearby stations once; edits and typed text never trigger it.
+    // Only the first blank form of a visit may show the permission prompt; later automatic lookups
+    // (after a save or a tab switch) run only when location is already allowed.
+    var autoPermissionAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(tab, state.editingFuelLogId, state.fuelLogs.size) {
+        if (tab != 0 || state.editingFuelLogId != null) return@LaunchedEffect
+        val mayPrompt = !autoPermissionAsked
+        autoPermissionAsked = true
+        val allowed = hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) || hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (state.location.isBlank() && state.stationAddress.isBlank() && !locating && (mayPrompt || allowed)) requestLocation(false)
+    }
+    LaunchedEffect(state.editingFuelLogId) { typing = false; suggestions = emptyList(); if (state.editingFuelLogId != null) { locationStatus = ""; showNearby = false } }
     LaunchedEffect(state.location, typing, nearby, state.fuelLogs) {
         if(!typing || state.location.trim().length < 2) { suggestions = emptyList(); return@LaunchedEffect }
         delay(250)
         val query = state.location.trim()
-        suggestions = (nearby + state.fuelLogs.map { it.stationName.ifBlank { it.location } })
-            .filter { it.isNotBlank() && it.contains(query, true) && !it.equals(query, true) }.distinct().take(5)
+        suggestions = (nearby.map { it.name } + state.fuelLogs.map { FuelRecordPresentation.station(it).name })
+            .filter { it.isNotBlank() && it.contains(query, true) && !it.equals(query, true) }
+            .distinctBy { it.lowercase(Locale.ROOT) }.take(5)
     }
-    fun pickDate() {
+    fun pickDateTime() {
         val c = Calendar.getInstance().apply { timeInMillis = state.fuelDateMillis.takeIf { it > 0 } ?: System.currentTimeMillis() }
         DatePickerDialog(context, { _, y, m, d ->
-            vm.onFuelDateChanged(Calendar.getInstance().apply { set(y, m, d); set(Calendar.MILLISECOND, 0) }.timeInMillis)
+            TimePickerDialog(context, { _, hour, minute ->
+                val picked = Calendar.getInstance().apply { clear(); set(y, m, d, hour, minute) }.timeInMillis
+                vm.onFuelDateChanged(picked.coerceAtMost(System.currentTimeMillis()))
+            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(context)).show()
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).apply { datePicker.maxDate = System.currentTimeMillis() }.show()
     }
-    ScreenList("Fuel", AppRoute.Fuel.route, { if(state.editingFuelLogId != null) returnFromEdit() else back() }, navigate) {
+    val dateText = if (state.editingFuelLogId == null && !state.fuelDateUserSet) "Now" else dateTimeLabel(state.fuelDateMillis)
+    val previousFill = remember(state.fuelLogs, state.editingFuelLogId, state.fuelDateMillis, state.fuelDateUserSet) {
+        val reference = if (state.editingFuelLogId == null && !state.fuelDateUserSet) System.currentTimeMillis() else state.fuelDateMillis
+        FuelLogFormPolicy.previousOdometer(state.fuelLogs, state.editingFuelLogId, reference)
+    }
+    // Add and History share one list; without this, History opens at the scroll offset left by the taller form.
+    val listState = rememberLazyListState()
+    LaunchedEffect(tab) { listState.scrollToItem(0) }
+    ScreenList("Fuel", AppRoute.Fuel.route, { if(state.editingFuelLogId != null) returnFromEdit() else back() }, navigate, listState) {
         item { PrimaryTabRow(tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text(if(state.editingFuelLogId == null) "Add entry" else "Edit entry") })
             Tab(tab == 1, { tab = 1 }, text = { Text("History") })
@@ -127,44 +193,103 @@ import java.util.*
             item { Panel {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if(state.editingFuelLogId == null) "New fuel entry" else "Editing saved entry", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    TextButton(::pickDate, enabled = !state.isSavingFuel) { Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp)); Text(dateLabel(state.fuelDateMillis)) }
+                    AssistChip({ pickDateTime() }, label = { Text(dateText) }, enabled = !state.isSavingFuel,
+                        leadingIcon = { Icon(Icons.Outlined.Schedule, "Change date and time", Modifier.size(18.dp)) })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CompactField(state.odometerReading, vm::onOdometerChanged, "Odometer · km", Modifier.weight(1f), true, true, submitted)
-                    CompactField(state.fuelFormType, vm::onFuelTypeChanged, "Fuel type", Modifier.weight(1f), submitted = submitted)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CompactField(state.fuelVolume, vm::onFuelVolumeChanged, "Volume · L", Modifier.weight(1f), true, true, submitted)
-                    CompactField(state.fuelPrice, vm::onFuelPriceChanged, "Price · ₹/L", Modifier.weight(1f), true, true, submitted)
-                }
-                CompactField(state.fuelTotalCost, vm::onFuelTotalCostChanged, "Total paid · ₹", numeric = true, required = true, submitted = submitted)
-                CompactField(state.location, { typing = true; vm.onLocationChanged(it) }, "Station / location", required = true, submitted = submitted)
+                // 1. Where — the station and its full address.
+                Text("Fuel station", style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(state.location, { typing = true; vm.onLocationChanged(it) }, Modifier.fillMaxWidth(),
+                    label = { Text("Station name") }, singleLine = true, shape = RoundedCornerShape(10.dp),
+                    isError = submitted && state.location.isBlank(),
+                    supportingText = if (submitted && state.location.isBlank()) ({ Text("Required") }) else null,
+                    trailingIcon = {
+                        if (locating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else IconButton({ requestLocation(true) }, enabled = !state.isSavingFuel) { Icon(Icons.Outlined.MyLocation, "Find nearby stations") }
+                    })
                 if(suggestions.isNotEmpty()) Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column { suggestions.forEach { suggestion ->
-                        Text(suggestion, Modifier.fillMaxWidth().clickable { typing = false; vm.onLocationChanged(suggestion); suggestions = emptyList() }.padding(12.dp),
-                            style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                        Text(suggestion, Modifier.fillMaxWidth().clickable {
+                            typing = false
+                            val match = nearby.firstOrNull { it.name.equals(suggestion, true) }
+                            if (match != null) choose(match) else vm.onLocationChanged(suggestion)
+                            suggestions = emptyList()
+                        }.padding(12.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
                     } }
                 }
-                if(state.editingFuelLogId == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Caption(if(locating) "Finding nearby stations…" else "Suggestions: nearby mapped stations + your history")
-                        if(state.location.isBlank()) IconButton(::requestLocation, enabled = !locating) { Icon(Icons.Outlined.MyLocation, "Find nearest station") }
+                OutlinedTextField(state.stationAddress, vm::onStationAddressChanged, Modifier.fillMaxWidth(),
+                    label = { Text("Area, city, pincode") }, minLines = 1, maxLines = 3, shape = RoundedCornerShape(10.dp),
+                    supportingText = { Text(state.stationPlace?.let { place ->
+                        listOfNotNull(place.accuracyMeters?.let { "GPS ±" + it.roundToInt() + " m" },
+                            place.distanceMeters?.let { distanceLabel(it) + " from you" }).joinToString(" · ").ifBlank { "From map data" }
+                    } ?: "Filled automatically from GPS; you can edit it") })
+                if (locationStatus.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(if (locationProblem) Icons.Outlined.LocationOff else Icons.Outlined.LocationOn, null, Modifier.size(18.dp),
+                        tint = if (locationProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    Text(locationStatus, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    if (permissionBlocked) TextButton({
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", context.packageName, null)))
+                    }) { Text("Settings") }
+                }
+                if (nearby.isNotEmpty()) {
+                    TextButton({ showNearby = !showNearby }) {
+                        Text((if (showNearby) "Hide" else "Show") + " nearby stations (" + nearby.size + ")")
                     }
-                } else Caption("Saved station retained. Type to change it; device location will not replace it.")
-                if(locationHint.isNotBlank()) Caption(locationHint)
-                Text("Fuel level before refill", style = MaterialTheme.typography.labelLarge)
-                // Two rows preserve 48 dp targets, including on narrow devices and large font scales.
+                    if (showNearby) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        nearby.forEach { place ->
+                            val selected = state.stationPlace?.osmId == place.osmId && place.osmId.isNotBlank()
+                            Surface(Modifier.fillMaxWidth().clickable(enabled = !state.isSavingFuel) { choose(place) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(if (selected) Icons.Outlined.CheckCircle else Icons.Outlined.LocalGasStation, null, Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.primary)
+                                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                        Text(place.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        if (place.address.isNotBlank()) Caption(place.address)
+                                    }
+                                    Text(distanceLabel(place.distanceMeters), style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                        position?.takeIf { it.address.isNotBlank() }?.let { here ->
+                            TextButton({ vm.onStationAddressChanged(here.address); showNearby = false }) { Text("Use my current area instead: " + here.address, maxLines = 2) }
+                        }
+                    }
+                }
+                HorizontalDivider()
+                // 2. What — odometer and the purchase.
+                OutlinedTextField(state.odometerReading, vm::onOdometerChanged, Modifier.fillMaxWidth(), label = { Text("Odometer · km") },
+                    singleLine = true, shape = RoundedCornerShape(10.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    isError = state.odometerWarning != null || (submitted && FuelLogFormPolicy.positiveFinite(state.odometerReading) == null),
+                    supportingText = { Text(previousFill?.let { "Previous fill: " + MetricFormat.distance(it.odometerReading) + " km on " + dateLabel(it.dateMillis) }
+                        ?: "Reading on the dashboard when you filled") })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CompactField(state.fuelVolume, vm::onFuelVolumeChanged, "Litres", Modifier.weight(1f), true, true, submitted)
+                    CompactField(state.fuelPrice, vm::onFuelPriceChanged, "₹ per litre", Modifier.weight(1f), true, true, submitted)
+                }
+                CompactField(state.fuelTotalCost, vm::onFuelTotalCostChanged, "Total paid · ₹", numeric = true, required = true, submitted = submitted)
+                Caption("Enter any two of litres, price and total; the third is calculated.")
+                CompactField(state.fuelFormType, vm::onFuelTypeChanged, "Fuel type (Petrol, Diesel, CNG…)")
+                HorizontalDivider()
+                // 3. Tank — gauge level and full tank.
+                Text("Fuel gauge before filling", style = MaterialTheme.typography.labelLarge)
+                Caption("Bars showing on the gauge: 0 = empty, 8 = full.")
+                if (submitted && state.meterLevel.toIntOrNull()?.let { it in 0..8 } != true)
+                    Text("Select the gauge level", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 listOf((0..4).toList(), (5..8).toList()).forEach { levels ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         levels.forEach { level ->
                             FilterChip(state.meterLevel == level.toString(), { vm.onMeterLevelChanged(level.toString()) },
-                                label = { Text(level.toString()) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp))
+                                label = { Text(level.toString(), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp))
                         }
                         if(levels.size == 4) Spacer(Modifier.weight(1f))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text("Full tank", fontWeight = FontWeight.Medium); Caption("Filled to the tank's normal full level") }
+                    Column(Modifier.weight(1f)) { Text("Filled to full", fontWeight = FontWeight.Medium); Caption("Turn on when the pump stopped at full. Needed for full-tank mileage.") }
                     Switch(state.fullTank, vm::onFullTankChanged)
                 }
                 CompactField(state.notes, vm::onNotesChanged, "Notes (optional)")
@@ -173,28 +298,34 @@ import java.util.*
                 if(state.isError && state.message != null) Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 Button({ submitted = true; typing = false; vm.addFuelLog() }, Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     enabled = !state.isSavingFuel && !state.isLoading) {
-                    Text(if(state.isSavingFuel) "Saving…" else if(state.editingFuelLogId == null) "Save fuel entry" else "Save changes")
+                    Text(when {
+                        state.isSavingFuel -> "Saving…"
+                        state.odometerWarning != null -> "Save anyway"
+                        state.editingFuelLogId == null -> "Save fuel entry"
+                        else -> "Save changes"
+                    })
                 }
                 if(state.editingFuelLogId != null) TextButton({ returnFromEdit(); submitted = false }, enabled = !state.isSavingFuel) { Text("Cancel editing") }
             } }
         } else {
             item { HistoryControls(search, { search = it }, HistorySort.valueOf(sort), { sort = it.name }, start, end, station,
-                state.fuelLogs.map { it.stationName }, { a, b, c -> start = a; end = b; station = c },
+                state.fuelLogs.map { FuelRecordPresentation.station(it).name }, { a, b, c -> start = a; end = b; station = c },
                 filtered.size, state.fuelLogs.size, { export = true }) }
             if(filtered.isEmpty() && !state.isLoading) item { EmptyState(if(state.fuelLogs.isEmpty()) "No fuel records yet" else "No matching fuel records",
                 if(state.fuelLogs.isEmpty()) "Add your first refill to start tracking." else "Try a different search or clear your filters.") }
             items(filtered, key = { it.id }) { log ->
+                val place = FuelRecordPresentation.station(log)
                 Panel(Modifier.clickable { detailId = log.id }) {
                     Row {
                         Column(Modifier.weight(1f)) {
-                            Text(FuelRecordPresentation.station(log).name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            FuelRecordPresentation.station(log).address.takeIf { it.isNotBlank() }?.let { Caption(it) }
-                            Caption(dateLabel(log.dateMillis) + " · " + MetricFormat.distance(log.odometerReading) + " km")
+                            Text(place.name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            place.address.takeIf { it.isNotBlank() }?.let { Caption(it) }
+                            Caption(dateTimeLabel(log.dateMillis) + " · " + MetricFormat.distance(log.odometerReading) + " km")
                         }
                         Text(money(log.fuelTotalCost), fontWeight = FontWeight.SemiBold)
                     }
                     Caption(number(log.fuelVolume) + " L · " + money(log.fuelPrice) + "/L · " + (log.mileageValue?.let { number(it) + " km/L" } ?: "Mileage pending"))
-                    Row { Caption(if(log.fullTank) "Full tank" else "Partial refill"); Spacer(Modifier.weight(1f)); IconButton({ openEdit(log) }) { Icon(Icons.Outlined.Edit, "Edit fuel record") } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Caption(if(log.fullTank) "Full tank" else "Partial refill"); Spacer(Modifier.weight(1f)); IconButton({ openEdit(log) }) { Icon(Icons.Outlined.Edit, "Edit fuel record") } }
                     if(log.notes.isNotBlank()) Text(log.notes, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -256,7 +387,7 @@ import java.util.*
     val zone = TimeZone.getDefault()
     val filtered = remember(state.serviceLogs, search, sort, start, end, station) {
         HistoryQuery(search, HistoryDateRange(start?.let { HistoryDate.fromMillis(it, zone) }, end?.let { HistoryDate.fromMillis(it, zone) }),
-            HistorySort.valueOf(sort)).filterService(state.serviceLogs, zone).filter { station.isBlank() || station == it.stationName }
+            HistorySort.valueOf(sort)).filterService(state.serviceLogs, zone).filter { station.isBlank() || station.equals(it.stationName.trim(), ignoreCase = true) }
     }
     ScreenList("Service", AppRoute.Service.route, back, navigate) {
         item { PrimaryTabRow(tab) {

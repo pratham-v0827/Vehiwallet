@@ -39,6 +39,7 @@ import java.util.*
 internal fun money(value: Double?): String = MetricFormat.money(value)
 internal fun number(value: Double?): String = MetricFormat.decimal(value)
 internal fun dateLabel(value: Long): String = if(value <= 0) "—" else SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(value))
+internal fun dateTimeLabel(value: Long): String = if(value <= 0) "—" else SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.getDefault()).format(Date(value))
 internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMillis(), TimeZone.getDefault())
 
 @Composable internal fun RefreshOnResume(refresh: () -> Unit) {
@@ -94,9 +95,9 @@ internal fun today(): HistoryDate = HistoryDate.fromMillis(System.currentTimeMil
         supportingText = if (invalid) ({ Text(if(value.isBlank()) "Required" else "Enter a valid positive number") }) else null)
 }
 @Composable internal fun ScreenList(title: String, route: String, back: () -> Unit, navigate: (String) -> Unit,
-    content: LazyListScope.() -> Unit) {
+    listState: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
     Scaffold(topBar = { SimpleTopBar(title, back, true) }, bottomBar = { AppBottomBar(route, navigate) }) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize().imePadding(),
+        LazyColumn(Modifier.padding(padding).fillMaxSize().imePadding(), state = listState,
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
@@ -380,7 +381,8 @@ internal fun sortLabel(sort: HistorySort): String = when(sort) {
                 val invalid = draftStart != null && draftEnd != null && draftStart!! > draftEnd!!
                 if(invalid) Text("Start date must be before end date.", color = MaterialTheme.colorScheme.error)
                 Text("Station", style = MaterialTheme.typography.titleMedium)
-                (listOf("") + stations.distinct().sorted()).forEach { name ->
+                (listOf("") + stations.map { it.trim() }.filter { it.isNotBlank() }
+                    .distinctBy { it.lowercase(Locale.ROOT) }.sortedBy { it.lowercase(Locale.ROOT) }).forEach { name ->
                     Row(Modifier.fillMaxWidth().clickable { draftStation = name }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(draftStation == name, { draftStation = name }); Text(name.ifBlank { "All stations" }, maxLines = 2)
                     }

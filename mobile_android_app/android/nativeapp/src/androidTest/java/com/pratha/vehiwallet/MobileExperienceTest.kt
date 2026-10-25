@@ -346,8 +346,8 @@ class MobileExperienceTest {
         }
         compose.onNodeWithText("Fuel", useUnmergedTree = true).performClick()
         compose.onNodeWithText("Odometer · km").performTextInput("1500")
-        compose.onNodeWithText("Volume · L").performTextInput("5")
-        compose.onNodeWithText("Price · ₹/L").performTextInput("100")
+        compose.onNodeWithText("Litres").performTextInput("5")
+        compose.onNodeWithText("₹ per litre").performTextInput("100")
         compose.onNodeWithText("1", useUnmergedTree = true).performScrollTo().performClick()
         compose.onNodeWithText("Save fuel entry").performScrollTo().performClick()
         compose.waitUntil(10_000) { writes.get() == 1 && !vm.uiState.value.isSavingFuel }
