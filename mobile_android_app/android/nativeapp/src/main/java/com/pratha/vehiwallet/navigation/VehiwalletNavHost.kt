@@ -1,155 +1,49 @@
 package com.pratha.vehiwallet.navigation
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.app.DatePickerDialog
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.location.Geocoder
-import android.media.MediaPlayer
-import android.net.Uri
-import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalGasStation
-import androidx.compose.material.icons.outlined.Logout
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.pratha.vehiwallet.BuildConfig
 import com.pratha.vehiwallet.R
+import com.pratha.vehiwallet.core.designsystem.component.*
+import com.pratha.vehiwallet.core.designsystem.theme.Radius
+import com.pratha.vehiwallet.core.designsystem.theme.Spacing
 import com.pratha.vehiwallet.feature.admin.AdminViewModel
 import com.pratha.vehiwallet.feature.auth.AuthMode
 import com.pratha.vehiwallet.feature.auth.AuthSuccessRoute
 import com.pratha.vehiwallet.feature.auth.AuthViewModel
 import com.pratha.vehiwallet.feature.dashboard.DashboardViewModel
 import com.pratha.vehiwallet.feature.profile.ProfileViewModel
-import com.pratha.vehiwallet.domain.model.FuelLogEngine
-import com.pratha.vehiwallet.core.designsystem.theme.VehiwalletTokens
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.coroutines.resume
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 @Composable
 fun VehiwalletNavHost(
@@ -158,115 +52,72 @@ fun VehiwalletNavHost(
 ) {
     val rootState by rootViewModel.uiState.collectAsStateWithLifecycle()
     val navigateMain: (String) -> Unit = { navController.navigateMain(it) }
+    val back: () -> Unit = { navController.popBackStack() }
+    val snackbar = remember { SnackbarHostState() }
 
-    NavHost(navController = navController, startDestination = AppRoute.Splash.route) {
-        composable(AppRoute.Splash.route) {
-            SplashScreen()
-            LaunchedEffect(rootState.isLoading) {
-                if (!rootState.isLoading) {
-                    navController.navigate(rootState.destination.route) {
-                        popUpTo(AppRoute.Splash.route) { inclusive = true }
+    CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
+        NavHost(navController = navController, startDestination = AppRoute.Splash.route) {
+            composable(AppRoute.Splash.route) {
+                SplashScreen()
+                LaunchedEffect(rootState.isLoading) {
+                    if (!rootState.isLoading) {
+                        navController.navigate(rootState.destination.route) { popUpTo(AppRoute.Splash.route) { inclusive = true } }
                     }
                 }
             }
-        }
-        composable(AppRoute.Auth.route) {
-            AuthScreen(onSuccess = { route ->
-                val target = if (route == AuthSuccessRoute.ADMIN) AppRoute.Admin.route else AppRoute.Dashboard.route
-                navController.navigate(target) {
-                    popUpTo(AppRoute.Auth.route) { inclusive = true }
+            composable(AppRoute.Auth.route) {
+                AuthScreen(onSuccess = { route ->
+                    val target = if (route == AuthSuccessRoute.ADMIN) AppRoute.Admin.route else AppRoute.Dashboard.route
+                    navController.navigate(target) { popUpTo(AppRoute.Auth.route) { inclusive = true } }
+                })
+            }
+            composable(AppRoute.Dashboard.route) {
+                val viewModel: DashboardViewModel = hiltViewModel()
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.forceLogout) {
+                    if (state.forceLogout) navController.navigate(AppRoute.Auth.route) { popUpTo(AppRoute.Dashboard.route) { inclusive = true } }
                 }
-            })
-        }
-        composable(AppRoute.Dashboard.route) {
-            DashboardScreen(
-                onOpenFuel = { navigateMain(AppRoute.Fuel.route) },
-                onOpenService = { navigateMain(AppRoute.Service.route) },
-                onOpenOther = { navigateMain(AppRoute.Other.route) },
-                onOpenAnalytics = { navigateMain(AppRoute.Analytics.route) },
-                onOpenProfile = { navigateMain(AppRoute.Profile.route) },
-                onOpenSettings = { navigateMain(AppRoute.Settings.route) },
-                onOpenHelp = { navigateMain(AppRoute.Help.route) },
-                onLogout = {
-                    navController.navigate(AppRoute.Auth.route) {
-                        popUpTo(AppRoute.Dashboard.route) { inclusive = true }
-                    }
-                },
-                onForceLogout = {
-                    navController.navigate(AppRoute.Auth.route) {
-                        popUpTo(AppRoute.Dashboard.route) { inclusive = true }
-                    }
-                }
-            )
-        }
-        composable(AppRoute.Analytics.route) {
-            AnalyticsScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.Fuel.route) {
-            FuelScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.Service.route) {
-            ServiceScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.Other.route) {
-            OtherScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.Profile.route) {
-            ProfileScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain,
-                onForceLogout = {
-                    listOf(AppRoute.Dashboard.route, AppRoute.Fuel.route, AppRoute.Service.route,
-                        AppRoute.Other.route, AppRoute.Analytics.route, AppRoute.Profile.route).forEach(navController::clearBackStack)
-                    navController.navigate(AppRoute.Auth.route) {
-                        popUpTo(navController.graph.id) { inclusive = true }
+                RefreshOnResume(viewModel::refresh)
+                MobileHome(state, navigateMain, viewModel::refresh)
+                StatusMessage(state.message, state.isError)
+            }
+            composable(AppRoute.Analytics.route) {
+                val viewModel: DashboardViewModel = hiltViewModel()
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                RefreshOnResume(viewModel::refresh)
+                MobileAnalytics(state, null, navigateMain)
+                StatusMessage(state.message, state.isError)
+            }
+            composable(AppRoute.Fuel.route) {
+                val viewModel: DashboardViewModel = hiltViewModel()
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                RefreshOnResume(viewModel::refresh)
+                MobileFuel(state, viewModel, navigateMain)
+                StatusMessage(state.message, state.isError, showErrors = false)
+            }
+            composable(AppRoute.Service.route) { ExpensesRoute(ExpenseKind.Service, navigateMain) }
+            composable(AppRoute.Other.route) { ExpensesRoute(ExpenseKind.Other, navigateMain) }
+            composable(AppRoute.Profile.route) {
+                val viewModel: ProfileViewModel = hiltViewModel()
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                LaunchedEffect(state.forceLogout) {
+                    if (state.forceLogout) {
+                        listOf(AppRoute.Dashboard.route, AppRoute.Fuel.route, AppRoute.Service.route,
+                            AppRoute.Other.route, AppRoute.Analytics.route, AppRoute.Profile.route).forEach(navController::clearBackStack)
+                        navController.navigate(AppRoute.Auth.route) { popUpTo(navController.graph.id) { inclusive = true } }
                     }
                 }
-            )
-        }
-        composable(AppRoute.Settings.route) {
-            SettingsScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.Help.route) {
-            HelpScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.ReportIssue.route) {
-            ReportIssueScreen(
-                onBack = { navController.popBackStack() },
-                onNavigate = navigateMain
-            )
-        }
-        composable(AppRoute.Admin.route) {
-            AdminScreen(
-                onLogout = {
-                    navController.navigate(AppRoute.Auth.route) {
-                        popUpTo(AppRoute.Admin.route) { inclusive = true }
-                    }
-                },
-                onForceLogout = {
-                    navController.navigate(AppRoute.Auth.route) {
-                        popUpTo(AppRoute.Admin.route) { inclusive = true }
-                    }
-                }
-            )
+                MobileProfile(state, viewModel, navigateMain)
+                StatusMessage(state.message, state.isError, showErrors = false)
+            }
+            composable(AppRoute.Settings.route) { SettingsScreen(back, navigateMain) }
+            composable(AppRoute.Help.route) { HelpScreen(back, navigateMain) }
+            composable(AppRoute.ReportIssue.route) { ReportIssueScreen(back, navigateMain) }
+            composable(AppRoute.Admin.route) {
+                AdminScreen(onSignedOut = {
+                    navController.navigate(AppRoute.Auth.route) { popUpTo(AppRoute.Admin.route) { inclusive = true } }
+                })
+            }
         }
     }
 }
@@ -284,23 +135,20 @@ internal fun NavHostController.navigateMain(route: String) {
 }
 
 @Composable
+private fun ExpensesRoute(kind: ExpenseKind, navigate: (String) -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    RefreshOnResume(viewModel::refresh)
+    MobileExpenses(state, viewModel, kind, navigate)
+    StatusMessage(state.message, state.isError, showErrors = false)
+}
+
+@Composable
 private fun SplashScreen() {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = androidx.compose.ui.res.painterResource(id = R.drawable.vehiwallet_logo),
-                contentDescription = "Vehiwallet logo",
-                modifier = Modifier.width(190.dp),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Text("Loading...", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(10.dp))
-            CircularProgressIndicator()
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Image(painterResource(R.drawable.vehiwallet_logo), "VehiWallet", Modifier.size(112.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            Spacer(Modifier.height(Spacing.xxl))
+            CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
         }
     }
 }
@@ -308,532 +156,221 @@ private fun SplashScreen() {
 @Composable
 private fun AuthScreen(onSuccess: (AuthSuccessRoute) -> Unit, viewModel: AuthViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showPassword by remember { mutableStateOf(false) }
     LaunchedEffect(state.successRoute) {
-        state.successRoute?.let {
-            onSuccess(it)
-            viewModel.consumeSuccessRoute()
-        }
+        state.successRoute?.let { onSuccess(it); viewModel.consumeSuccessRoute() }
     }
-
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState())
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Vehiwallet", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = when (state.mode) {
-                            AuthMode.LOGIN -> "Welcome back"
-                            AuthMode.REGISTER -> "Join Vehiwallet"
-                            AuthMode.RESET -> "Reset password"
-                        },
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (state.mode != AuthMode.RESET) {
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = state.mode == AuthMode.LOGIN,
-                                onClick = { viewModel.onModeChanged(AuthMode.LOGIN) },
-                                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Login") }
-                            SegmentedButton(
-                                selected = state.mode == AuthMode.REGISTER,
-                                onClick = { viewModel.onModeChanged(AuthMode.REGISTER) },
-                                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Register") }
-                        }
-                    }
-                    OutlinedTextField(state.email, viewModel::onEmailChanged, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    if (state.mode != AuthMode.RESET) {
-                        OutlinedTextField(state.password, viewModel::onPasswordChanged, label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    }
-                    if (state.mode == AuthMode.REGISTER) {
-                        OutlinedTextField(state.confirmPassword, viewModel::onConfirmPasswordChanged, label = { Text("Confirm password") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.firstName, viewModel::onFirstNameChanged, label = { Text("First name") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.lastName, viewModel::onLastNameChanged, label = { Text("Last name") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.gender, viewModel::onGenderChanged, label = { Text("Gender") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.vehicleType, viewModel::onVehicleTypeChanged, label = { Text("Vehicle type") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.vehicleModel, viewModel::onVehicleModelChanged, label = { Text("Model") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.fuelType, viewModel::onFuelTypeChanged, label = { Text("Fuel type") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.registrationNumber, viewModel::onRegistrationNumberChanged, label = { Text("Registration number") }, modifier = Modifier.fillMaxWidth())
-                    }
-                    if (state.mode == AuthMode.LOGIN) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Switch(checked = state.rememberMe, onCheckedChange = viewModel::onRememberMeChanged)
-                            Text("Remember me")
-                            Spacer(modifier = Modifier.weight(1f))
-                            OutlinedButton(onClick = { viewModel.onModeChanged(AuthMode.RESET) }) { Text("Forgot password?") }
-                        }
-                        OutlinedButton(
-                            onClick = viewModel::loginPreviewUser,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Preview App")
-                        }
-                    }
-                    state.message?.let { msg ->
-                        Text(msg, color = if (state.isError) Color(0xFF9A2D2D) else Color(0xFF1B5E20))
-                    }
-                    Button(onClick = viewModel::submit, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (state.mode == AuthMode.REGISTER) "Create account" else if (state.mode == AuthMode.RESET) "Send reset link" else "Sign in")
-                    }
+    val mask = if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.xxl, vertical = Spacing.section), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Image(painterResource(R.drawable.vehiwallet_logo), "VehiWallet", Modifier.size(64.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            Spacer(Modifier.height(Spacing.sm))
+            Text(when (state.mode) {
+                AuthMode.LOGIN -> "Welcome back"
+                AuthMode.REGISTER -> "Create your account"
+                AuthMode.RESET -> "Reset password"
+            }, style = MaterialTheme.typography.headlineMedium)
+            SupportingText(when (state.mode) {
+                AuthMode.LOGIN -> "Sign in to track fuel, service and running costs."
+                AuthMode.REGISTER -> "It takes a minute. Vehicle details help with reports and can be added later."
+                AuthMode.RESET -> "Enter your account email and we'll send a reset link."
+            })
+            if (state.mode != AuthMode.RESET) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = Spacing.sm)) {
+                    SegmentedButton(state.mode == AuthMode.LOGIN, { viewModel.onModeChanged(AuthMode.LOGIN) }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Sign in") }
+                    SegmentedButton(state.mode == AuthMode.REGISTER, { viewModel.onModeChanged(AuthMode.REGISTER) }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Register") }
                 }
             }
-        }
-    }
-    ShowToastMessage(state.message, state.isError)
-}
-
-@OptIn(ExperimentalMaterialApi::class)
-@Composable
-private fun DashboardScreen(
-    onOpenFuel: () -> Unit,
-    onOpenService: () -> Unit,
-    onOpenOther: () -> Unit,
-    onOpenAnalytics: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenHelp: () -> Unit,
-    onLogout: () -> Unit,
-    onForceLogout: () -> Unit,
-    viewModel: DashboardViewModel = hiltViewModel()
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.forceLogout) { if (state.forceLogout) onForceLogout() }
-    RefreshOnResume(viewModel::refresh)
-    MobileHome(state, onOpenFuel, onOpenService, onOpenAnalytics, viewModel::refresh,
-        topBar = { AppTopBar(state.userName, onOpenAnalytics, onOpenProfile, onOpenSettings, onOpenHelp) { viewModel.signOut(onLogout) } },
-        bottomBar = { AppBottomBar(AppRoute.Dashboard.route) { route ->
-            when(route) {
-                AppRoute.Fuel.route -> onOpenFuel()
-                AppRoute.Service.route -> onOpenService()
-                AppRoute.Other.route -> onOpenOther()
-                AppRoute.Analytics.route -> onOpenAnalytics()
-                AppRoute.Profile.route -> onOpenProfile()
+            AppTextField(state.email, viewModel::onEmailChanged, "Email", leadingIcon = Icons.Outlined.Email, keyboardType = KeyboardType.Email,
+                imeAction = if (state.mode == AuthMode.RESET) ImeAction.Done else ImeAction.Next)
+            if (state.mode != AuthMode.RESET) {
+                PasswordField(state.password, viewModel::onPasswordChanged, "Password", mask, showPassword) { showPassword = !showPassword }
             }
-        } })
-    ShowToastMessage(state.message, state.isError)
-}
-
-@Composable
-private fun AnalyticsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RefreshOnResume(viewModel::refresh)
-    MobileAnalytics(state, onBack, onNavigate)
-    ShowToastMessage(state.message, state.isError)
-}
-
-@Composable
-private fun FuelScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RefreshOnResume(viewModel::refresh)
-    MobileFuel(state, viewModel, onBack, onNavigate)
-    ShowToastMessage(state.message, state.isError)
-}
-
-@Composable
-private fun FuelHistoryRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = "$label:",
-            style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF4F5B62),
-            modifier = Modifier.width(108.dp)
-        )
-        Text(text = value, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-private fun ServiceScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    MobileService(state, viewModel, onBack, onNavigate)
-    ShowToastMessage(state.message, state.isError)
-}
-
-@Composable
-private fun OtherScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: DashboardViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = { SimpleTopBar("Other Charges", onBack, showBack = true) },
-        bottomBar = { AppBottomBar(currentRoute = AppRoute.Other.route, onNavigate = onNavigate) }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ElevatedCard(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(state.otherCategory, viewModel::onOtherCategoryChanged, label = { Text("Category") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(state.otherAmount, viewModel::onOtherAmountChanged, label = { Text("Amount") }, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                    OutlinedTextField(state.otherNotes, viewModel::onOtherNotesChanged, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-                    Button(onClick = viewModel::addOtherCharge, modifier = Modifier.fillMaxWidth()) { Text("Save Charge") }
-                    if (state.isPreviewMode) {
-                        Text(
-                            "Preview mode: add charge is disabled.",
-                            color = Color(0xFF9A2D2D),
-                            style = MaterialTheme.typography.bodySmall
-                        )
+            AnimatedVisibility(state.mode == AuthMode.REGISTER, enter = expandVertically(), exit = shrinkVertically()) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    PasswordField(state.confirmPassword, viewModel::onConfirmPasswordChanged, "Confirm password", mask, showPassword) { showPassword = !showPassword }
+                    FieldGroupLabel("About you", Modifier.padding(top = Spacing.sm))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        AppTextField(state.firstName, viewModel::onFirstNameChanged, "First name", Modifier.weight(1f))
+                        AppTextField(state.lastName, viewModel::onLastNameChanged, "Last name", Modifier.weight(1f))
                     }
+                    AppTextField(state.gender, viewModel::onGenderChanged, "Gender (optional)")
+                    FieldGroupLabel("Vehicle (optional)", Modifier.padding(top = Spacing.sm))
+                    AppTextField(state.vehicleModel, viewModel::onVehicleModelChanged, "Model", placeholder = "e.g. Pulsar NS200")
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        AppTextField(state.vehicleType, viewModel::onVehicleTypeChanged, "Type", Modifier.weight(1f), placeholder = "Bike, car…")
+                        AppTextField(state.fuelType, viewModel::onFuelTypeChanged, "Fuel", Modifier.weight(1f), placeholder = "Petrol")
+                    }
+                    AppTextField(state.registrationNumber, viewModel::onRegistrationNumberChanged, "Registration number", imeAction = ImeAction.Done)
                 }
             }
-            Text("Other charges history (latest 10)", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            val otherItems = state.otherCharges.take(10)
-            val otherListState = rememberLazyListState()
-            Box(modifier = Modifier.fillMaxWidth().height(240.dp)) {
-                LazyColumn(state = otherListState, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize().padding(end = 10.dp)) {
-                    items(otherItems) { log ->
-                        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Text("${log.categoryName} | ${inr(log.amount)} | ${log.dateMillis.asDateText()}", modifier = Modifier.padding(12.dp))
-                        }
-                    }
+            if (state.mode == AuthMode.LOGIN) Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable { viewModel.onRememberMeChanged(!state.rememberMe) },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(state.rememberMe, viewModel::onRememberMeChanged)
+                    Text("Remember me", style = MaterialTheme.typography.bodyMedium)
                 }
+                TextButton({ viewModel.onModeChanged(AuthMode.RESET) }) { Text("Forgot password?") }
+            }
+            state.message?.let { Banner(it, kind = if (state.isError) BannerKind.Error else BannerKind.Success) }
+            PrimaryButton(when (state.mode) {
+                AuthMode.REGISTER -> "Create account"
+                AuthMode.RESET -> "Send reset link"
+                AuthMode.LOGIN -> "Sign in"
+            }, viewModel::submit, busy = state.isLoading)
+            when (state.mode) {
+                AuthMode.LOGIN -> OutlinedButton(viewModel::loginPreviewUser, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !state.isLoading) {
+                    Icon(Icons.Outlined.Visibility, null, Modifier.size(18.dp)); Spacer(Modifier.width(Spacing.sm)); Text("Explore with demo data")
+                }
+                AuthMode.RESET -> TextButton({ viewModel.onModeChanged(AuthMode.LOGIN) }, Modifier.fillMaxWidth()) { Text("Back to sign in") }
+                AuthMode.REGISTER -> Unit
             }
         }
     }
 }
 
 @Composable
-private fun ProfileScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, onForceLogout: () -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.forceLogout) { if (state.forceLogout) onForceLogout() }
-    MobileProfile(state, viewModel, onBack, onNavigate)
-    ShowToastMessage(state.message, state.isError)
+private fun PasswordField(value: String, onChange: (String) -> Unit, label: String, mask: VisualTransformation, visible: Boolean, toggle: () -> Unit) {
+    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+        leadingIcon = { Icon(Icons.Outlined.Lock, null) },
+        trailingIcon = { IconButton(toggle) { Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+            if (visible) "Hide password" else "Show password") } },
+        visualTransformation = mask, shape = MaterialTheme.shapes.medium,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+        colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)))
 }
 
 @Composable
 internal fun SettingsScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ScreenList("Settings", AppRoute.Profile.route, onBack, onNavigate) {
-        item { Panel {
-            SectionTitle("Mileage calculation")
-            Caption("Applies to new fuel entries. Saved entries keep their original method.")
-            listOf("full_tank" to "Full tank", "gauge" to "Fuel gauge trigger").forEach { (value, label) ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { viewModel.onMileageMethodChanged(value) }, verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.RadioButton(state.mileageMethod == value, { viewModel.onMileageMethodChanged(value) })
-                    Text(label)
-                }
-            }
-            if(state.mileageMethod == "gauge") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Use a specific gauge level", Modifier.weight(1f))
-                    Switch(state.gaugeTriggerEnabled, viewModel::onGaugeTriggerEnabledChanged)
-                }
-                if(state.gaugeTriggerEnabled) {
-                    Caption("Calculate when the pre-refill level matches:")
-                    listOf((0..4).toList(), (5..8).toList()).forEach { levels ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            levels.forEach { level ->
-                                FilterChip(state.fuelGaugeTrigger == level.toString(), { viewModel.onFuelGaugeTriggerChanged(level.toString()) },
-                                    label = { Text(level.toString()) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp))
-                            }
-                            if(levels.size == 4) Spacer(Modifier.weight(1f))
+    ScreenList("Settings", AppRoute.Settings.route, onBack, onNavigate,
+        footer = { SaveFooter("Save settings", viewModel::saveProfile, enabled = !state.isLoading) }) {
+        item { SectionHeader("Mileage calculation") }
+        item { SupportingText("Applies to new fuel entries. Saved entries keep the method they were recorded with.") }
+        listOf(
+            Triple("full_tank", "Full tank", "Mileage from one full fill to the next: distance ÷ litres needed to refill. Most accurate."),
+            Triple("gauge", "Fuel gauge trigger", "Mileage each time you fill at the same gauge level. Useful if you rarely fill up completely.")
+        ).forEach { (value, label, detail) ->
+            item {
+                val selected = state.mileageMethod == value
+                AppCard(onClick = { viewModel.onMileageMethodChanged(value) }) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        RadioButton(selected, { viewModel.onMileageMethodChanged(value) })
+                        Column(Modifier.weight(1f).padding(top = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            Text(label, style = MaterialTheme.typography.titleSmall)
+                            SupportingText(detail)
                         }
                     }
                 }
             }
-            Button(viewModel::saveProfile, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !state.isLoading) { Text("Save settings") }
-        } }
+        }
+        if (state.mileageMethod == "gauge") item {
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Use a specific gauge level", style = MaterialTheme.typography.bodyLarge)
+                        SupportingText("Calculate only when the level before filling matches.")
+                    }
+                    Switch(state.gaugeTriggerEnabled, viewModel::onGaugeTriggerEnabledChanged)
+                }
+                if (state.gaugeTriggerEnabled) FuelGaugeSelector(state.fuelGaugeTrigger.toIntOrNull(), { viewModel.onFuelGaugeTriggerChanged(it.toString()) })
+            }
+        }
     }
-    ShowToastMessage(state.message, state.isError)
+    StatusMessage(state.message, state.isError)
 }
 
 @Composable
 private fun ReportIssueScreen(onBack: () -> Unit, onNavigate: (String) -> Unit, viewModel: ProfileViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var issueMessage by remember { mutableStateOf("") }
-    Scaffold(
-        topBar = { SimpleTopBar("Crash & Feedback", onBack, showBack = true) },
-        bottomBar = { AppBottomBar(currentRoute = AppRoute.Profile.route, onNavigate = onNavigate) }
-    ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ElevatedCard(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Report an issue", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                    if (state.isPreviewMode) {
-                        Text(
-                            "Preview mode: crash/feedback reporting is disabled.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF9A2D2D)
-                        )
-                    }
-                    Text("Recent diagnostic logs are attached automatically.", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = issueMessage,
-                        onValueChange = { issueMessage = it },
-                        label = { Text("Describe the issue") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.submitIssue(type = "feedback", message = issueMessage, page = "report_issue")
-                                issueMessage = ""
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Send Feedback") }
-                        Button(
-                            onClick = {
-                                viewModel.submitIssue(type = "crash", message = issueMessage, page = "report_issue")
-                                issueMessage = ""
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Report Crash") }
-                    }
-                }
+    var kind by remember { mutableStateOf("feedback") }
+    ScreenList("Feedback", AppRoute.ReportIssue.route, onBack, onNavigate) {
+        item { AppCard {
+            Text("Tell us what happened", style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(kind == "feedback", { kind = "feedback" }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Suggestion") }
+                SegmentedButton(kind == "crash", { kind = "crash" }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Problem") }
             }
-        }
+            AppTextField(issueMessage, { issueMessage = it }, if (kind == "crash") "What went wrong?" else "Your idea",
+                singleLine = false, minLines = 4, imeAction = ImeAction.Default)
+            SupportingText("Recent diagnostic logs are attached so we can investigate. They contain no passwords.")
+            if (state.isPreviewMode) Banner("Preview mode: sending feedback is disabled.", kind = BannerKind.Info)
+            PrimaryButton("Send", {
+                viewModel.submitIssue(type = kind, message = issueMessage, page = "report_issue"); issueMessage = ""
+            }, enabled = issueMessage.isNotBlank() && !state.isPreviewMode, icon = Icons.AutoMirrored.Outlined.Send)
+        } }
     }
-    ShowToastMessage(state.message, state.isError)
+    StatusMessage(state.message, state.isError)
 }
+
+private val faqs = listOf(
+    "How is mileage calculated in full-tank mode?" to "Distance between two full fills divided by the litres you bought to refill. Partial fills in between are added to the litres.",
+    "How does the fuel gauge trigger work?" to "Mileage is worked out only when the gauge level before filling matches your chosen level, so each measurement starts from the same point.",
+    "How are distance and cost per km measured?" to "Fill to fill. A period counts each drive that ends in it, starting from your last fill before it. Cost per km divides what you paid for the fuel used on those drives by their distance; service and other costs are excluded.",
+    "Why was a fill left out of the distance?" to "Its odometer is missing or out of sequence (for example a typo). Its purchase still counts. Open Fuel → History, fix the reading and the figures update.",
+    "How does station lookup work?" to "With location allowed, the app takes a precise GPS fix and lists mapped fuel stations nearby. It fills one in automatically only when you are clearly at it; otherwise pick from the list or the map. You can always type the station.",
+    "Why does mileage show “pending”?" to "There are not yet enough fills, or the conditions of your mileage method were not met for that fill."
+)
 
 @Composable
 private fun HelpScreen(onBack: () -> Unit, onNavigate: (String) -> Unit) {
-    Scaffold(
-        topBar = { SimpleTopBar("Help & FAQ", onBack, showBack = true) },
-        bottomBar = { AppBottomBar(currentRoute = AppRoute.Profile.route, onNavigate = onNavigate) }
-    ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            HelpFaqCard(
-                q = "How is mileage calculated in Full Tank mode?",
-                a = "Mileage = (current odometer - last full tank odometer) / total liters filled between those full tank events."
-            )
-            HelpFaqCard(
-                q = "How does Fuel Bar Trigger mode work?",
-                a = "Mileage is computed only when your selected fuel bar trigger matches the meter level before fill. Otherwise mileage is NA."
-            )
-            HelpFaqCard(
-                q = "Why do I see NA for mileage?",
-                a = "NA appears when trigger conditions are not met or when there is no valid previous segment to calculate distance/liters."
-            )
-            HelpFaqCard(
-                q = "How does auto location work?",
-                a = "A blank new fuel entry can suggest a nearby mapped station. You can type manually if permission, GPS, or network access is unavailable. Editing keeps the saved station."
-            )
-            Spacer(modifier = Modifier.height(VehiwalletTokens.Spacing10))
-            Text(
-                "Made by a coding enthusiast",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "Vehiwallet 0.8.3",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    var open by remember { mutableStateOf<Int?>(null) }
+    ScreenList("Help", AppRoute.Help.route, onBack, onNavigate) {
+        item { GroupedList {
+            faqs.forEachIndexed { index, (question, answer) ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = Spacing.lg), color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.fillMaxWidth().clickable { open = if (open == index) null else index }.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(question, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Icon(if (open == index) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    AnimatedVisibility(open == index) { Text(answer, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+        } }
+        item { SupportingText("VehiWallet " + BuildConfig.VERSION_NAME + " · Made by a coding enthusiast", Modifier.fillMaxWidth().padding(top = Spacing.md)) }
     }
 }
 
 @Composable
-private fun HelpFaqCard(q: String, a: String) {
-    ElevatedCard(
-        shape = RoundedCornerShape(VehiwalletTokens.Radius16),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = VehiwalletTokens.CardElevationMd)
-    ) {
-        Column(modifier = Modifier.padding(VehiwalletTokens.Spacing14), verticalArrangement = Arrangement.spacedBy(VehiwalletTokens.Spacing8)) {
-            Text(q, fontWeight = FontWeight.SemiBold)
-            Text(a, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun AdminScreen(onLogout: () -> Unit, onForceLogout: () -> Unit, viewModel: AdminViewModel = hiltViewModel()) {
+private fun AdminScreen(onSignedOut: () -> Unit, viewModel: AdminViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.forceLogout) { if (state.forceLogout) onForceLogout() }
-
-    Scaffold(topBar = { SimpleTopBar("Admin", onBack = {}, showBack = false) }) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { OutlinedButton(onClick = { viewModel.signOut(onLogout) }) { Text("Logout") } }
-            item { Text("Users: ${state.users.size} | Fuel logs: ${state.logs.size}") }
+    var confirmDelete by remember { mutableStateOf<com.pratha.vehiwallet.domain.model.UserProfile?>(null) }
+    LaunchedEffect(state.forceLogout) { if (state.forceLogout) onSignedOut() }
+    AppScaffold("Admin", actions = { IconButton({ viewModel.signOut(onSignedOut) }) { Icon(Icons.AutoMirrored.Outlined.Logout, "Sign out") } }) { padding ->
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(Spacing.screen), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            item { StatGrid(listOf(
+                { m -> StatTile("Users", state.users.size.toString(), m, Icons.Outlined.Group) },
+                { m -> StatTile("Fuel logs", state.logs.size.toString(), m, Icons.Outlined.LocalGasStation) })) }
+            if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape)) }
             items(state.users, key = { it.uid }) { user ->
-                Card {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(user.email)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { viewModel.toggleUserStatus(user) }) { Text(if (user.status == "restricted") "Unrestrict" else "Restrict") }
-                            OutlinedButton(onClick = { viewModel.deleteUserProfile(user.uid) }) { Text("Delete") }
+                AppCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(user.email.ifBlank { user.uid }, style = MaterialTheme.typography.bodyLarge)
+                            SupportingText((user.firstName + " " + user.lastName).trim().ifBlank { "No name" } + " · " + user.status)
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        OutlinedButton({ viewModel.toggleUserStatus(user) }, Modifier.weight(1f)) { Text(if (user.status == "restricted") "Unrestrict" else "Restrict") }
+                        OutlinedButton({ confirmDelete = user }, Modifier.weight(1f),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete") }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-internal fun ShowToastMessage(message: String?, isError: Boolean) {
-    val context = LocalContext.current
-    var lastShown by remember { mutableStateOf("") }
-    LaunchedEffect(message) {
-        val text = message?.trim().orEmpty()
-        if (text.isBlank() || text == lastShown) return@LaunchedEffect
-        lastShown = text
-        Toast.makeText(
-            context,
-            if (isError) "Error: $text" else text,
-            Toast.LENGTH_SHORT
-        ).show()
+    confirmDelete?.let { user ->
+        AlertDialog(onDismissRequest = { confirmDelete = null },
+            title = { Text("Delete this user's profile?") },
+            text = { Text(user.email.ifBlank { user.uid } + " will lose their profile. This cannot be undone.") },
+            confirmButton = { TextButton({ viewModel.deleteUserProfile(user.uid); confirmDelete = null },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete") } },
+            dismissButton = { TextButton({ confirmDelete = null }) { Text("Cancel") } })
     }
+    StatusMessage(state.message, state.isError)
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AppTopBar(
-    userName: String,
-    onAnalytics: () -> Unit,
-    onProfile: () -> Unit,
-    onSettings: () -> Unit,
-    onHelp: () -> Unit,
-    onLogout: () -> Unit
-) {
-    BrandedTopBar()
-}
-
-@Composable
-internal fun AppBottomBar(currentRoute: String, onNavigate: (String) -> Unit) {
-    val items = listOf(
-        Triple(AppRoute.Dashboard.route, "Home", Icons.Outlined.Home),
-        Triple(AppRoute.Fuel.route, "Fuel", Icons.Outlined.LocalGasStation),
-        Triple(AppRoute.Service.route, "Service", Icons.Outlined.Build),
-        Triple(AppRoute.Other.route, "Other", Icons.Outlined.DirectionsCar),
-        Triple(AppRoute.Analytics.route, "Stats", Icons.Outlined.BarChart),
-        Triple(AppRoute.Profile.route, "Profile", Icons.Outlined.Person)
-    )
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-        items.forEach { (route, label, icon) ->
-            val selected = currentRoute == route
-            NavigationBarItem(
-                selected = selected,
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer),
-                onClick = { if (!selected) onNavigate(route) },
-                icon = { Icon(imageVector = icon, contentDescription = label) },
-                label = { Text(label) }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun SimpleTopBar(title: String, onBack: () -> Unit, showBack: Boolean) {
-    TopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-        title = { Text(title, fontWeight = FontWeight.Bold) },
-        navigationIcon = {
-            if (showBack) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
-            }
-        }
-    )
-}
-
-@Composable
-internal fun SummaryCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(VehiwalletTokens.Radius16),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = VehiwalletTokens.CardElevationLow)
-    ) {
-        Column(modifier = Modifier.padding(VehiwalletTokens.Spacing12), verticalArrangement = Arrangement.spacedBy(VehiwalletTokens.Spacing6)) {
-            Box(
-                modifier = Modifier
-                    .size(width = 34.dp, height = VehiwalletTokens.Spacing4)
-                    .background(Color(0xFF0E6E6A), RoundedCornerShape(VehiwalletTokens.Radius20))
-            )
-            Text(title, style = MaterialTheme.typography.bodySmall)
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun DashboardSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        repeat(3) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                SkeletonCard(Modifier.weight(1f))
-                SkeletonCard(Modifier.weight(1f))
-            }
-        }
-        SkeletonActivityCard()
-    }
-}
-
-@Composable
-private fun SkeletonCard(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(VehiwalletTokens.Radius16),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = VehiwalletTokens.CardElevationLow)
-    ) {
-        Column(modifier = Modifier.padding(VehiwalletTokens.Spacing12), verticalArrangement = Arrangement.spacedBy(VehiwalletTokens.Spacing8)) {
-            Box(modifier = Modifier.fillMaxWidth(0.5f).height(VehiwalletTokens.Spacing10).background(Color(0xFFE9ECEF), RoundedCornerShape(VehiwalletTokens.Radius10)))
-            Box(modifier = Modifier.fillMaxWidth(0.7f).height(VehiwalletTokens.Spacing20).background(Color(0xFFE3E7EB), RoundedCornerShape(VehiwalletTokens.Radius10)))
-        }
-    }
-}
-
-@Composable
-private fun SkeletonActivityCard() {
-    ElevatedCard(
-        shape = RoundedCornerShape(VehiwalletTokens.Radius20),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = VehiwalletTokens.CardElevationMd),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(VehiwalletTokens.Spacing14), verticalArrangement = Arrangement.spacedBy(VehiwalletTokens.Spacing8)) {
-            Box(modifier = Modifier.fillMaxWidth(0.45f).height(VehiwalletTokens.Spacing14).background(Color(0xFFE9ECEF), RoundedCornerShape(VehiwalletTokens.Radius10)))
-            repeat(4) {
-                Box(modifier = Modifier.fillMaxWidth().height(36.dp).background(Color(0xFFF1F4F7), RoundedCornerShape(VehiwalletTokens.Radius10)))
-            }
-        }
-    }
-}
-
-private fun Long.asDateText(): String {
-    if (this <= 0L) return "-"
-    val format = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
-    return format.format(Date(this))
-}
-
-private fun inr(value: Double): String = com.pratha.vehiwallet.domain.model.MetricFormat.money(value)

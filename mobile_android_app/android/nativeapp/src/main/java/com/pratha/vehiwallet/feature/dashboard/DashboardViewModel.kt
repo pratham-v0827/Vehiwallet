@@ -14,6 +14,7 @@ import com.pratha.vehiwallet.domain.model.FuelPriceField
 import com.pratha.vehiwallet.domain.model.FuelPricingState
 import com.pratha.vehiwallet.domain.model.OtherChargeInput
 import com.pratha.vehiwallet.domain.model.ServiceInput
+import com.pratha.vehiwallet.domain.model.AddressParts
 import com.pratha.vehiwallet.domain.model.StationAddressFormat
 import com.pratha.vehiwallet.domain.model.StationPlace
 import com.pratha.vehiwallet.domain.model.FuelRecordPresentation
@@ -152,15 +153,22 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun onStationAddressChanged(value: String) {
+    fun onStationAreaChanged(value: String) = onAddressPartChanged { it.copy(stationArea = value) }
+    fun onStationCityChanged(value: String) = onAddressPartChanged { it.copy(stationCity = value) }
+    fun onStationStateChanged(value: String) = onAddressPartChanged { it.copy(stationState = value) }
+    fun onStationPincodeChanged(value: String) = onAddressPartChanged { it.copy(stationPincode = value.filter(Char::isDigit).take(6)) }
+
+    /** Fills the address fields from a place (for example "use my current location") without changing the station name. */
+    fun useAddressOf(place: StationPlace) = onAddressPartChanged {
+        it.copy(stationStreet = place.street, stationArea = place.area, stationCity = place.city,
+            stationState = place.state, stationPincode = place.pincode)
+    }
+
+    private fun onAddressPartChanged(change: (DashboardUiState) -> DashboardUiState) {
         if (uiState.value.isSavingFuel) return
         // A GPS result still in flight must not overwrite an address the user is typing.
         deviceLocationRequests.onManualEdit()
-        updateFuelState { current ->
-            val cleared = value.isBlank() && current.location.isBlank()
-            current.copy(stationAddress = value, stationFieldsEdited = true,
-                stationPlace = if (cleared) null else current.stationPlace)
-        }
+        updateFuelState { current -> change(current).copy(stationFieldsEdited = true) }
     }
 
     /** An explicit choice from the nearby-station list. Always wins over an automatic suggestion. */
@@ -180,7 +188,11 @@ class DashboardViewModel @Inject constructor(
 
     private fun applyPlace(current: DashboardUiState, place: StationPlace): DashboardUiState = syncFuelForm(current.copy(
         location = place.name.ifBlank { current.location },
-        stationAddress = place.address,
+        stationStreet = place.street,
+        stationArea = place.area,
+        stationCity = place.city,
+        stationState = place.state,
+        stationPincode = place.pincode,
         stationPlace = place,
         stationFieldsEdited = true,
         message = null,
@@ -246,6 +258,10 @@ class DashboardViewModel @Inject constructor(
             updateState { it.copy(message = validationMessage, isError = true) }
             return
         }
+        if (state.stationPincodeInvalid) {
+            updateState { it.copy(message = "PIN code must be 6 digits.", isError = true) }
+            return
+        }
         val odometer = state.odometerReading.toDoubleOrNull() ?: return
         val volume = state.fuelVolume.toDoubleOrNull() ?: return
         val price = state.fuelPrice.toDoubleOrNull() ?: return
@@ -290,6 +306,7 @@ class DashboardViewModel @Inject constructor(
                     mileageValue = null,
                     dateMillis = dateMillis,
                     stationAddress = station.stationAddress,
+                    stationStreet = station.stationStreet,
                     stationArea = station.stationArea,
                     stationCity = station.stationCity,
                     stationState = station.stationState,
@@ -397,6 +414,7 @@ class DashboardViewModel @Inject constructor(
 
     fun addOtherCharge() {
         val state = uiState.value
+        if (state.isSavingOther) return
         if (state.isPreviewMode) {
             updateState {
                 it.copy(
@@ -406,12 +424,14 @@ class DashboardViewModel @Inject constructor(
             }
             return
         }
-        val amount = state.otherAmount.toDoubleOrNull()
+        val amount = FuelLogFormPolicy.positiveFinite(state.otherAmount)
         if (state.otherCategory.isBlank() || amount == null) {
-            updateState { it.copy(message = "Enter category and amount for other charge.", isError = true) }
+            updateState { it.copy(message = "Enter a category and an amount greater than zero.", isError = true) }
             return
         }
 
+        // Set synchronously before launching so a second tap cannot save the charge twice.
+        updateState { it.copy(isSavingOther = true, message = null, isError = false) }
         viewModelScope.launch {
             runCatching {
                 val session = authRepository.currentSession() ?: error("Session expired. Please sign in.")
@@ -448,12 +468,21 @@ class DashboardViewModel @Inject constructor(
                     )
                 }
             }
+            updateState { it.copy(isSavingOther = false) }
         }
     }
 
     fun startEditingFuelLog(log: FuelLog) {
         if (uiState.value.isSavingFuel) return
         deviceLocationRequests.reset()
+        // Records since 1.4.0 store the address parts; older ones are split from their one-line address.
+        val legacyAddress = FuelRecordPresentation.station(log).address
+        val parts = when {
+            listOf(log.stationArea, log.stationCity, log.stationState, log.stationPincode).any { it.isNotBlank() } ->
+                AddressParts(log.stationArea, log.stationCity, log.stationState, log.stationPincode)
+            StationAddressFormat.isCoordinateText(legacyAddress) -> AddressParts()
+            else -> StationAddressFormat.split(legacyAddress)
+        }
         updateState { current ->
             syncFuelForm(
                 current.copy(
@@ -465,7 +494,11 @@ class DashboardViewModel @Inject constructor(
                     fuelFormType = log.fuelType,
                     fuelFormTypeEdited = false,
                     location = FuelRecordPresentation.station(log).name.takeUnless { it == FuelRecordPresentation.NOT_RECORDED }.orEmpty(),
-                    stationAddress = FuelRecordPresentation.station(log).address,
+                    stationStreet = log.stationStreet,
+                    stationArea = parts.area,
+                    stationCity = parts.city,
+                    stationState = parts.state,
+                    stationPincode = parts.pincode,
                     stationPlace = null,
                     stationFieldsEdited = false,
                     fuelDateUserSet = true,
@@ -500,7 +533,7 @@ class DashboardViewModel @Inject constructor(
         val original = state.editingFuelLog
         if (original != null && !state.stationFieldsEdited) return emptyInput().copy(
             stationName = original.stationName, location = original.location,
-            stationAddress = original.stationAddress, stationArea = original.stationArea, stationCity = original.stationCity,
+            stationAddress = original.stationAddress, stationStreet = original.stationStreet, stationArea = original.stationArea, stationCity = original.stationCity,
             stationState = original.stationState, stationPincode = original.stationPincode,
             stationLatitude = original.stationLatitude, stationLongitude = original.stationLongitude,
             locationAccuracyMeters = original.locationAccuracyMeters, stationOsmId = original.stationOsmId
@@ -511,8 +544,6 @@ class DashboardViewModel @Inject constructor(
             FuelRecordPresentation.station(original).name == FuelRecordPresentation.UNMAPPED) original.stationName.ifBlank { original.location }.trim() else typed
         val address = state.stationAddress.trim()
         val place = state.stationPlace
-        // Keep a structured component only while the address text still contains it.
-        fun kept(part: String?) = part.orEmpty().takeIf { it.isNotBlank() && address.contains(it, ignoreCase = true) }.orEmpty()
         val sameAddressAsOriginal = original != null && address == FuelRecordPresentation.station(original).address
         val latitude = place?.latitude ?: original?.stationLatitude?.takeIf { sameAddressAsOriginal }
         val longitude = place?.longitude ?: original?.stationLongitude?.takeIf { sameAddressAsOriginal }
@@ -520,14 +551,15 @@ class DashboardViewModel @Inject constructor(
             stationName = name,
             location = StationAddressFormat.composite(name, address),
             stationAddress = address,
-            stationArea = kept(place?.area ?: original?.stationArea),
-            stationCity = kept(place?.city ?: original?.stationCity),
-            stationState = kept(place?.state ?: original?.stationState),
-            stationPincode = StationAddressFormat.pincodeIn(address),
+            stationStreet = state.stationStreet.trim(),
+            stationArea = state.stationArea.trim(),
+            stationCity = state.stationCity.trim(),
+            stationState = state.stationState.trim(),
+            stationPincode = state.stationPincode.trim(),
             stationLatitude = latitude,
             stationLongitude = longitude,
             locationAccuracyMeters = if (place != null) place.accuracyMeters else original?.locationAccuracyMeters?.takeIf { sameAddressAsOriginal },
-            stationOsmId = place?.osmId ?: original?.stationOsmId?.takeIf { sameAddressAsOriginal }.orEmpty()
+            stationOsmId = place?.placeId ?: original?.stationOsmId?.takeIf { sameAddressAsOriginal }.orEmpty()
         )
     }
 
@@ -658,6 +690,7 @@ class DashboardViewModel @Inject constructor(
             fuelType = state.fuelType,
             fuelFormType = state.fuelType,
             isSavingService = state.isSavingService,
+            isSavingOther = state.isSavingOther,
             fuelLogs = state.fuelLogs,
             serviceLogs = state.serviceLogs,
             otherCharges = state.otherCharges,

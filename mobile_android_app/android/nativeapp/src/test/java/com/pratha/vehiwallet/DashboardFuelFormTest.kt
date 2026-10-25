@@ -83,10 +83,13 @@ class DashboardFuelFormTest {
 
     @Test fun gpsPlaceFillsNameAndFullAddressAndIsSavedStructured() {
         val token = vm.beginDeviceLocationRequest()!!
-        val place = StationPlace("Indian Oil", "Kothrud", "Pune", "Maharashtra", "411038", 18.5, 73.8, 12.0, 40.0, "node/1")
+        val place = StationPlace(name = "Indian Oil", street = "Paud Road", area = "Kothrud", city = "Pune", state = "Maharashtra",
+            pincode = "411038", latitude = 18.5, longitude = 73.8, accuracyMeters = 12.0, distanceMeters = 40.0, placeId = "node/1")
         assertTrue(vm.setPlaceFromDevice(place, token))
         assertEquals("Indian Oil", vm.uiState.value.location)
-        assertEquals("Kothrud, Pune, Maharashtra – 411038", vm.uiState.value.stationAddress)
+        assertEquals("Kothrud", vm.uiState.value.stationArea)
+        assertEquals("411038", vm.uiState.value.stationPincode)
+        assertEquals("Paud Road, Kothrud, Pune, Maharashtra – 411038", vm.uiState.value.stationAddress)
         vm.onOdometerChanged("1500"); vm.onFuelVolumeChanged("10"); vm.onFuelPriceChanged("100"); vm.onMeterLevelChanged("1")
         vm.addFuelLog()
         dispatcher.scheduler.advanceUntilIdle()
@@ -95,7 +98,9 @@ class DashboardFuelFormTest {
         assertEquals("411038", input.stationPincode)
         assertEquals("Kothrud", input.stationArea)
         assertEquals(18.5, input.stationLatitude!!, 0.0)
-        assertEquals("Indian Oil, Kothrud, Pune, Maharashtra – 411038", input.location)
+        assertEquals("Paud Road", input.stationStreet)
+        assertEquals("node/1", input.stationOsmId)
+        assertEquals("Indian Oil, Paud Road, Kothrud, Pune, Maharashtra – 411038", input.location)
     }
 
     @Test fun explicitTapCanSearchAgainAfterManualTyping() {
@@ -189,7 +194,8 @@ class DashboardFuelFormTest {
         fuel.logs = listOf(original)
         vm.startEditingFuelLog(original)
         assertEquals(FuelRecordPresentation.UNMAPPED, vm.uiState.value.location)
-        vm.onStationAddressChanged("Shivajinagar, Pune – 411005")
+        assertEquals("", vm.uiState.value.stationArea) // coordinates are never split into fake address parts
+        vm.onStationAreaChanged("Shivajinagar"); vm.onStationCityChanged("Pune"); vm.onStationPincodeChanged("411005")
         vm.addFuelLog()
         dispatcher.scheduler.advanceUntilIdle()
         val input = fuel.lastInput!!
@@ -201,11 +207,54 @@ class DashboardFuelFormTest {
         assertEquals("Shivajinagar, Pune – 411005", saved.address)
     }
 
+    @Test fun invalidPincodeBlocksSaveUntilCorrected() {
+        fillFuel()
+        vm.onStationPincodeChanged("41100")
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, fuel.saveCalls)
+        assertEquals("PIN code must be 6 digits.", vm.uiState.value.message)
+        vm.onStationPincodeChanged("411 0a05") // non-digits are dropped as typed
+        assertEquals("411005", vm.uiState.value.stationPincode)
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fuel.saveCalls)
+        assertEquals("411005", fuel.lastInput!!.stationPincode)
+    }
+
+    @Test fun editingALegacyRecordSplitsItsAddressIntoFields() {
+        val original = fuelFixture("edit").copy(stationName = "IndianOil", location = "IndianOil, Vijayanagar, Bengaluru, Karnataka, 560040")
+        vm.startEditingFuelLog(original)
+        val state = vm.uiState.value
+        assertEquals("IndianOil", state.location)
+        assertEquals("Vijayanagar", state.stationArea)
+        assertEquals("Bengaluru", state.stationCity)
+        assertEquals("Karnataka", state.stationState)
+        assertEquals("560040", state.stationPincode)
+    }
+
+    @Test fun editingAStructuredRecordRestoresItsStreetAndKeepsCoordinatesWhenOnlyTheNameChanges() {
+        val original = fuelFixture("edit").copy(stationName = "HP", stationStreet = "FC Road", stationArea = "Shivajinagar",
+            stationCity = "Pune", stationPincode = "411005", stationAddress = "FC Road, Shivajinagar, Pune – 411005",
+            stationLatitude = 18.52, stationLongitude = 73.84, stationOsmId = "node/9")
+        fuel.logs = listOf(original)
+        vm.startEditingFuelLog(original)
+        assertEquals("FC Road", vm.uiState.value.stationStreet)
+        vm.onLocationChanged("HP Petrol Pump")
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        val input = fuel.lastInput!!
+        assertEquals("HP Petrol Pump", input.stationName)
+        assertEquals("FC Road, Shivajinagar, Pune – 411005", input.stationAddress)
+        assertEquals(18.52, input.stationLatitude!!, 0.0)
+        assertEquals("node/9", input.stationOsmId)
+    }
+
     @Test fun typingTheAddressDiscardsAGpsResultStillInFlight() {
         val token = vm.beginDeviceLocationRequest()!!
-        vm.onStationAddressChanged("Baner, Pune")
-        assertFalse(vm.setPlaceFromDevice(StationPlace("HP", "Aundh", "Pune", "", "411007"), token))
-        assertEquals("Baner, Pune", vm.uiState.value.stationAddress)
+        vm.onStationAreaChanged("Baner")
+        assertFalse(vm.setPlaceFromDevice(StationPlace(name = "HP", area = "Aundh", city = "Pune", pincode = "411007"), token))
+        assertEquals("Baner", vm.uiState.value.stationArea)
         assertEquals("", vm.uiState.value.location)
     }
 

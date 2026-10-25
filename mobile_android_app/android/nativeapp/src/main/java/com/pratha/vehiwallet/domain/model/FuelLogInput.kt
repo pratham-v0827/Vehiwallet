@@ -18,6 +18,7 @@ data class FuelLogInput(
     val mileageValue: Double?,
     val dateMillis: Long,
     val stationAddress: String = "",
+    val stationStreet: String = "",
     val stationArea: String = "",
     val stationCity: String = "",
     val stationState: String = "",

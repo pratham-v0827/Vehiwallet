@@ -47,6 +47,10 @@ class MobileExperienceTest {
             "getOtherChargesForUser" -> emptyList<OtherCharge>()
             else -> Unit
         } })
+    /** A bottom-navigation tab: selectable, unlike other text that shares its label (e.g. "Fuel" in the month card). */
+    private fun navTab(label: String) =
+        compose.onNode(hasText(label) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected) and hasClickAction())
+
     private fun screenshot(name: String) {
         compose.waitForIdle()
         // Compose's virtual clock can be idle before the window compositor finishes a
@@ -59,18 +63,18 @@ class MobileExperienceTest {
     }
 
     @Test fun homeStoryOpensAndCloses() {
-        compose.setContent { VehiwalletTheme { MobileHome(state, {}, {}, {}, {}, { BrandedTopBar() }, { AppBottomBar("dashboard", {}) }) } }
-        compose.onAllNodesWithText("This month", useUnmergedTree = true)[0].performClick()
+        compose.setContent { VehiwalletTheme { MobileHome(state, {}, {}) } }
+        compose.onNodeWithText("Monthly recap").performClick()
         compose.onNodeWithContentDescription("Close insights").assertIsDisplayed()
         screenshot("qa-story.png")
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithContentDescription("Close insights").performClick()
-        compose.onNodeWithText("Your vehicle, at a glance").assertIsDisplayed()
+        compose.onNodeWithText("Spent this month").assertIsDisplayed()
         screenshot("qa-home.png")
     }
 
     @Test fun analyticsRangeChangesDateCaptionAndKeepsRealData() {
-        compose.setContent { VehiwalletTheme { MobileAnalytics(state, {}, {}) } }
+        compose.setContent { VehiwalletTheme { MobileAnalytics(state, null, {}) } }
         compose.onNodeWithText("7D").performClick()
         compose.onNodeWithText("Vehicle spend · 7D").performScrollTo().assertIsDisplayed()
         screenshot("qa-analytics.png")
@@ -164,7 +168,7 @@ class MobileExperienceTest {
         compose.setContent {
             val vm = remember { viewModel().apply { startEditingFuelLog(fuel(2)) } }
             val data by vm.uiState.collectAsState()
-            VehiwalletTheme { MobileFuel(data, vm, {}, {}) }
+            VehiwalletTheme { MobileFuel(data, vm, {}) }
         }
         compose.onNodeWithText("Station 2").assertExists()
         screenshot("qa-fuel-edit.png")
@@ -181,11 +185,10 @@ class MobileExperienceTest {
         compose.setContent {
             val vm = remember { viewModel() }
             val data by vm.uiState.collectAsState()
-            VehiwalletTheme { MobileService(data, vm, {}, {}) }
+            VehiwalletTheme { MobileExpenses(data, vm, ExpenseKind.Service, {}) }
         }
         screenshot("qa-service-entry.png")
-        compose.onNodeWithText("History").performClick()
-        compose.onNodeWithText("25 of 25 records · Newest first").assertIsDisplayed()
+        compose.onNodeWithText("25 of 25 records · Newest first").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Search records").performTextInput("Garage 24")
         compose.onAllNodesWithText("Garage 24").assertCountEquals(2)
         screenshot("qa-service-history.png")
@@ -196,7 +199,7 @@ class MobileExperienceTest {
         val vm = ProfileViewModel(auth(), users())
         compose.setContent {
             val data by vm.uiState.collectAsState()
-            VehiwalletTheme { MobileProfile(data, vm, {}, { route = it }) }
+            VehiwalletTheme { MobileProfile(data, vm, { route = it }) }
         }
         screenshot("qa-profile.png")
         compose.onNodeWithText("General Settings").performScrollTo().performClick()
@@ -208,7 +211,7 @@ class MobileExperienceTest {
         compose.setContent {
             vm = remember { viewModel().apply { onLocationChanged("Manual new station") } }
             val data by vm.uiState.collectAsState()
-            VehiwalletTheme { MobileFuel(data, vm, {}, {}) }
+            VehiwalletTheme { MobileFuel(data, vm, {}) }
         }
         compose.onNodeWithText("History").performClick()
         compose.onNodeWithText("Station 5").performClick()
@@ -239,7 +242,7 @@ class MobileExperienceTest {
         val vm = ProfileViewModel(localAuth, users())
         compose.setContent {
             val data by vm.uiState.collectAsState()
-            VehiwalletTheme { MobileProfile(data, vm, {}, {}) }
+            VehiwalletTheme { MobileProfile(data, vm, {}) }
         }
         compose.onNodeWithText("Security Settings").performScrollTo().performClick()
         compose.onNodeWithText("Send password reset link").performClick()
@@ -277,7 +280,7 @@ class MobileExperienceTest {
     @Test fun receiptDownloadUsesAndroidDocumentPicker() {
         val rows = (0..5).map(::fuel)
         compose.setContent { VehiwalletTheme { FuelRecordDetails(rows.last(), rows, {}, {}) } }
-        compose.onNodeWithText("Download Image").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Download receipt image").performScrollTo().performClick()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun saveButton(): android.view.accessibility.AccessibilityNodeInfo? {
             val root = automation.rootInActiveWindow ?: return null
@@ -334,36 +337,40 @@ class MobileExperienceTest {
             VehiwalletTheme {
                 NavHost(nav, startDestination = AppRoute.Dashboard.route) {
                     composable(AppRoute.Dashboard.route) {
-                        MobileHome(data, { navigate(AppRoute.Fuel.route) }, {}, { navigate(AppRoute.Analytics.route) },
-                            vm::refresh, { BrandedTopBar() }, { AppBottomBar(AppRoute.Dashboard.route, navigate) })
+                        MobileHome(data, navigate, vm::refresh)
                     }
-                    composable(AppRoute.Fuel.route) { MobileFuel(data, vm, back, navigate) }
+                    composable(AppRoute.Fuel.route) { MobileFuel(data, vm, navigate) }
                     composable(AppRoute.Analytics.route) { MobileAnalytics(data, back, navigate) }
-                    composable(AppRoute.Profile.route) { MobileProfile(account, profile, back, navigate) }
+                    composable(AppRoute.Profile.route) { MobileProfile(account, profile, navigate) }
                     composable(AppRoute.Settings.route) { SettingsScreen(back, navigate, profile) }
                 }
             }
         }
-        compose.onNodeWithText("Fuel", useUnmergedTree = true).performClick()
-        compose.onNodeWithText("Odometer · km").performTextInput("1500")
+        navTab("Fuel").performClick()
+        val list = compose.onNodeWithTag(SCREEN_LIST_TAG)
+        list.performScrollToNode(hasText("Odometer"))
+        compose.onNodeWithText("Odometer").performTextInput("1500")
+        list.performScrollToNode(hasText("Price per litre"))
         compose.onNodeWithText("Litres").performTextInput("5")
-        compose.onNodeWithText("₹ per litre").performTextInput("100")
-        compose.onNodeWithText("1", useUnmergedTree = true).performScrollTo().performClick()
-        compose.onNodeWithText("Save fuel entry").performScrollTo().performClick()
+        compose.onNodeWithText("Price per litre").performTextInput("100")
+        list.performScrollToNode(hasContentDescription("Fuel level 1 of 8"))
+        compose.onNodeWithContentDescription("Fuel level 1 of 8").performClick()
+        compose.runOnIdle { hideKeyboard() }
+        compose.onNodeWithText("Save fuel entry").performClick()
         compose.waitUntil(10_000) { writes.get() == 1 && !vm.uiState.value.isSavingFuel }
-        compose.onNodeWithText("Home", useUnmergedTree = true).performClick()
+        navTab("Home").performClick()
         compose.onNodeWithText("500 km").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("₹5.00").assertIsDisplayed()
-        compose.onNodeWithText("Analytics", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("View insights").performScrollTo().performClick()
         compose.onNodeWithText("500 km").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("₹5.00").assertIsDisplayed()
         compose.runOnIdle { vm.onLocationChanged("Next manual station") }
-        compose.onNodeWithText("Fuel", useUnmergedTree = true).performClick()
+        navTab("Fuel").performClick()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         compose.onNodeWithText("History").performClick()
         compose.onNodeWithText("QA Journey Station").performClick()
         compose.onNodeWithText("Fuel Record Details").assertIsDisplayed()
-        compose.onNodeWithText("Share Image").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Share receipt image").performScrollTo().performClick()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         compose.waitUntil(10_000) {
             automation.rootInActiveWindow?.packageName?.toString()?.let { it != context.packageName } == true
@@ -371,11 +378,12 @@ class MobileExperienceTest {
         screenshot("qa-native-share.png")
         assertTrue(automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
         compose.waitUntil(10_000) { automation.rootInActiveWindow?.packageName?.toString() == context.packageName }
-        compose.onNodeWithText("Export PDF").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Export receipt as PDF").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Edit record").performScrollTo().performClick()
-        compose.onNodeWithText("Odometer · km").performScrollTo().performTextReplacement("1550")
+        compose.onNodeWithTag(SCREEN_LIST_TAG).performScrollToNode(hasText("Odometer"))
+        compose.onNodeWithText("Odometer").performTextReplacement("1550")
         compose.runOnIdle { hideKeyboard() }
-        compose.onNodeWithText("Save changes").performScrollTo().performClick()
+        compose.onNodeWithText("Save changes").performClick()
         try {
             compose.waitUntil(20_000) { writes.get() == 2 && !vm.uiState.value.isSavingFuel }
         } catch(error: Throwable) {
@@ -386,12 +394,12 @@ class MobileExperienceTest {
         compose.onNodeWithText("1,550 km").assertExists()
         androidx.test.espresso.Espresso.pressBack()
         compose.onNodeWithText("6 of 6 records · Newest first").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Profile", useUnmergedTree = true).performClick()
+        navTab("Profile").performClick()
         compose.onNodeWithText("General Settings").performScrollTo().performClick()
         compose.onNodeWithText("Mileage calculation").assertIsDisplayed()
         androidx.test.espresso.Espresso.pressBack()
         compose.onNodeWithText("Profile Settings").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Home", useUnmergedTree = true).performClick()
+        navTab("Home").performClick()
         compose.onNodeWithText("550 km").performScrollTo().assertIsDisplayed()
     }
 }

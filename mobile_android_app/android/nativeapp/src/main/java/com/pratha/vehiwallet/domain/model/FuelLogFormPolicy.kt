@@ -85,6 +85,7 @@ object FuelLogFormPolicy {
         meterLevel = input.meterLevel,
         dateMillis = input.dateMillis,
         stationAddress = input.stationAddress,
+        stationStreet = input.stationStreet,
         stationArea = input.stationArea,
         stationCity = input.stationCity,
         stationState = input.stationState,
