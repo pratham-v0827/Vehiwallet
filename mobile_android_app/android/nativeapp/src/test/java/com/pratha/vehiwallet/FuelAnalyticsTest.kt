@@ -6,6 +6,18 @@ import org.junit.Test
 import java.util.*
 
 class FuelAnalyticsTest {
+    @Test fun structuredStationKeepsNameAndFullAddressSeparate() {
+        val log = row(1,100.0).copy(stationName = "Indian Oil, COCO", stationAddress = "Kothrud, Pune, Maharashtra – 411038",
+            stationLatitude = 18.5, stationLongitude = 73.8)
+        val address = FuelRecordPresentation.station(log)
+        assertEquals("Indian Oil, COCO",address.name)
+        assertEquals("Kothrud, Pune, Maharashtra – 411038",address.address)
+        assertEquals("Kothrud, Pune, Maharashtra – 411038", StationAddressFormat.format("Kothrud","Pune","Maharashtra","411038"))
+        assertEquals("Pune – 411038", StationAddressFormat.format("","Pune","null","411038"))
+        assertEquals("411038", StationAddressFormat.pincodeIn("Kothrud, Pune 411038"))
+        assertEquals("HP, Baner, Pune – 411045", StationAddressFormat.composite("HP","Baner, Pune – 411045"))
+    }
+
     private val zone = TimeZone.getTimeZone("Asia/Kolkata")
     private val now = Calendar.getInstance(zone).apply { clear(); set(2026,8,14,12,0) }.timeInMillis
     private fun row(i: Int, odo: Double, liters: Double = 10.0) = FuelLog(
@@ -145,6 +157,9 @@ class FuelAnalyticsTest {
         val address = FuelRecordPresentation.station("IndianOil Fuel Station", "IndianOil Fuel Station, Vijayanagar, Bengaluru, 560040")
         assertEquals("IndianOil Fuel Station",address.name)
         assertEquals("Vijayanagar, Bengaluru – 560040",address.address)
+        val coordinates = FuelRecordPresentation.station("Lat 18.52043, Lon 73.85674", "Lat 18.52043, Lon 73.85674")
+        assertEquals("Unmapped location",coordinates.name)
+        assertEquals("Lat 18.52043, Lon 73.85674",coordinates.address)
         assertEquals("",FuelRecordPresentation.station("Station","null, undefined, N/A, Station").address)
         assertEquals("Station not recorded",FuelRecordPresentation.station("null","undefined").name)
     }

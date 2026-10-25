@@ -20,5 +20,15 @@ data class FuelLog(
     val gaugeTriggerLevel: Int?,
     val gaugeTriggerEnabled: Boolean?,
     val mileageValue: Double?,
-    val dateMillis: Long
+    val dateMillis: Long,
+    // Structured station location (1.4.0+). Absent on older records; never fabricated.
+    val stationAddress: String = "",
+    val stationArea: String = "",
+    val stationCity: String = "",
+    val stationState: String = "",
+    val stationPincode: String = "",
+    val stationLatitude: Double? = null,
+    val stationLongitude: Double? = null,
+    val locationAccuracyMeters: Double? = null,
+    val stationOsmId: String = ""
 )

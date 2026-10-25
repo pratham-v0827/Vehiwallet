@@ -46,6 +46,31 @@ object FuelLogFormPolicy {
         return invalid.takeIf { it.isNotEmpty() }?.let { "Please complete the required fields: ${it.joinToString(", ")}." }
     }
 
+    /**
+     * The odometer must fit between the neighbouring fills in time. A reading below the previous fill
+     * (or above the next one) is almost always a typo or a wrong date, and it would make every
+     * distance, consumption and cost/km figure for the period unavailable.
+     */
+    fun odometerConflict(logs: List<FuelLog>, editingId: String?, dateMillis: Long, odometer: Double): String? {
+        if (!odometer.isFinite()) return null
+        val others = logs.filter { it.id != editingId && it.dateMillis > 0 && it.odometerReading.isFinite() && it.odometerReading > 0 }
+        val previous = others.filter { it.dateMillis <= dateMillis }.maxWithOrNull(compareBy<FuelLog> { it.dateMillis }.thenBy { it.odometerReading })
+        val next = others.filter { it.dateMillis > dateMillis }.minWithOrNull(compareBy<FuelLog> { it.dateMillis }.thenByDescending { it.odometerReading })
+        val format = java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale("en", "IN"))
+        if (previous != null && odometer < previous.odometerReading) return "Odometer is lower than your previous fill (" +
+            MetricFormat.distance(previous.odometerReading) + " km on " + format.format(java.util.Date(previous.dateMillis)) +
+            "). Check the reading and date, or tap Save anyway."
+        if (next != null && odometer > next.odometerReading) return "Odometer is higher than your next fill (" +
+            MetricFormat.distance(next.odometerReading) + " km on " + format.format(java.util.Date(next.dateMillis)) +
+            "). Check the reading and date, or tap Save anyway."
+        return null
+    }
+
+    /** The latest valid odometer before [dateMillis], for the form hint. */
+    fun previousOdometer(logs: List<FuelLog>, editingId: String?, dateMillis: Long): FuelLog? =
+        logs.filter { it.id != editingId && it.dateMillis in 1..dateMillis && it.odometerReading.isFinite() && it.odometerReading > 0 }
+            .maxByOrNull { it.dateMillis }
+
     /** Only fields exposed by the form may replace an existing record. */
     fun applyEdit(original: FuelLog, input: FuelLogInput): FuelLog = original.copy(
         stationName = input.stationName,
@@ -58,7 +83,16 @@ object FuelLogFormPolicy {
         notes = input.notes,
         fullTank = input.fullTank,
         meterLevel = input.meterLevel,
-        dateMillis = input.dateMillis
+        dateMillis = input.dateMillis,
+        stationAddress = input.stationAddress,
+        stationArea = input.stationArea,
+        stationCity = input.stationCity,
+        stationState = input.stationState,
+        stationPincode = input.stationPincode,
+        stationLatitude = input.stationLatitude,
+        stationLongitude = input.stationLongitude,
+        locationAccuracyMeters = input.locationAccuracyMeters,
+        stationOsmId = input.stationOsmId
     )
 
     fun planSave(current: List<FuelLog>, entry: FuelLog, trigger: Int, gaugeEnabled: Boolean): FuelLogSavePlan {
