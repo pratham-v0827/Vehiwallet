@@ -447,7 +447,7 @@ function bindForm() {
     // The Android app reads station_name/station_address first; keep them in step when the station text changes.
     const stationChanged = !original || locationText !== String(original.location ?? "").trim();
     const stationFields = stationChanged ? {
-      station_name: locationText, station_address: "", station_area: "", station_city: "", station_state: "",
+      station_name: locationText, station_address: "", station_street: "", station_area: "", station_city: "", station_state: "",
       station_pincode: "", station_lat: null, station_lon: null, location_accuracy_m: null, station_osm_id: ""
     } : {};
     const entry = {
