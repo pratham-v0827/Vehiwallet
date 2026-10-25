@@ -4,6 +4,24 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-10-26 — Working station search, map picker, app-wide redesign and APK 1.5.0
+
+### Changes and root causes
+
+- **Station search failed on devices.** 1.4.0 relied only on the public Overpass API, whose servers timed out or failed TLS from both the test host and the emulator. Stations now come from a `StationDirectory`: OpenStreetMap via Photon (nearby and type-ahead) with a Nominatim fallback, or Google Places (New) automatically when `MAPS_API_KEY` is set in `local.properties` (never committed). Overpass was removed.
+- **Type-ahead, nearby chips and a map picker** (osmdroid without a key, Google Maps with one): tappable pins, a nearest-first list, "Search this area", search by name, and dark tiles in dark mode.
+- **Address auto-fill as separate Area / City / PIN code / State fields.** The device geocoder's PIN is preferred over map data's city-wide PIN. PIN codes are validated. Firestore gains one additive field, `station_street`; the web clears it on station edits.
+- **App-wide redesign on a new design system** (colour roles for both themes, type scale with tabular figures, spacing scale, shared components, snackbars). Five tabs: Home, Fuel, Expenses (Service + Other), Insights, Profile. Every screen was rebuilt, including sign-in, settings, help, feedback and admin.
+- **Fixes found while verifying:** suggestions hidden by the keyboard (the footer now rides above the keyboard and the nav bar hides); lookup state that would have reset on tab switches (hoisted to a screen-level controller); street not saved on new entries; "HP" tidied to "Hp"; hyphenated cities split; Other charges double save and non-positive amounts; duplicate chart value; map overlap and inset; dark-tile hues; truncated receipt labels; admin delete without confirmation; Help showing version 0.8.3.
+
+### Verification and delivery
+
+- JVM: 109 passed (+8 parser tests, +3 form tests). Lint: 0 errors, 42 warnings (2 new: "newer version" notes for deliberately pinned map libraries), 1 hint. `node --check web_app/fuel.js` passed.
+- Emulator (API 36.1): 16/16 instrumented tests passed in 126.4 s, including the new `ScreenTourTest`, which drives real emulator GPS at a Pune pump against local station fixtures and checks auto-fill, type-ahead and map selection. Screenshots were reviewed in light/1.0× and dark/1.3× text.
+- A temporary real-provider probe (not committed) at the same emulator position returned 8 real pumps within 1.1 km, auto-selected Bharat Petroleum, refined the PIN from 411001 to 411005 via the geocoder, and answered type-ahead in 182 ms.
+- APK: `apk_release/vehiwallet_apk_1.5.0.apk` and `G:\VehiWallet-Releases\1.5.0\` (with release notes and `SHA256SUMS.txt`): 33,052,584 bytes, SHA-256 `fbc014bb10192eb3e103f4717e52ad2a8b9df22550a793317919ef008fe54330`. `aapt` confirms 150 / 1.5.0; `apksigner` verifies the Android Debug v2 signature. 1.4.0 is unchanged.
+- Not verified: the Google Maps/Places path (no API key available; compiled only), physical-device GPS, live Firebase writes, production signing. Details: `mobile_android_app/TEST_REPORT_1.5.0.md`.
+
 ## 2026-10-25 — Location accuracy, full station address, fill-to-fill stats and APK 1.4.0
 
 ### Changes and root causes
