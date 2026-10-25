@@ -35,9 +35,12 @@ class FuelAnalyticsTest {
         val m = FuelAnalytics.calculate(listOf(row(0,Double.NaN), row(1,50000.0), row(2,50685.0)))
         assertEquals(685.0,m.distance.kilometers!!,0.0)
     }
-    @Test fun missingInteriorOdometerMakesAttributionUnavailable() {
+    @Test fun missingInteriorOdometerStillCountsItsPurchase() {
         val m = FuelAnalytics.calculate(listOf(row(1,50000.0),row(2,Double.NaN),row(3,50685.0)))
-        assertEquals(685.0,m.distance.kilometers!!,0.0); assertNull(m.costPerKm)
+        assertEquals(685.0,m.distance.kilometers!!,0.0)
+        assertEquals(20.0,m.consumedLiters!!,0.0)
+        assertEquals(2000.0/685.0,m.costPerKm!!,1e-9)
+        assertEquals(1,m.skippedReadings)
     }
     @Test fun repeatedIdenticalRecordIsNotDoubleCounted() {
         assertEquals(FuelAnalytics.calculate(sample()), FuelAnalytics.calculate(sample()+sample()[2]))
@@ -49,13 +52,41 @@ class FuelAnalyticsTest {
         assertEquals(0.0,FuelAnalytics.calculate(listOf(row(1,5.0),row(2,5.0))).distance.kilometers!!,0.0)
         assertNull(FuelAnalytics.calculate(listOf(row(1,5.0),row(2,5.0))).costPerKm)
     }
-    @Test fun decreasingSequenceIsRejectedEvenWhenEndpointsIncrease() {
-        assertNull(FuelAnalytics.calculate(listOf(row(1,100.0),row(2,90.0),row(3,150.0))).distance.kilometers)
+    @Test fun outOfSequenceReadingIsSkippedInsteadOfBlankingEveryMetric() {
+        val m = FuelAnalytics.calculate(listOf(row(1,100.0),row(2,90.0),row(3,150.0)))
+        assertEquals(50.0,m.distance.kilometers!!,0.0)
+        assertEquals(1,m.skippedReadings)
+        assertEquals(20.0,m.consumedLiters!!,0.0)
+    }
+    @Test fun aTypoThatIsTooHighDoesNotHideLaterFills() {
+        val m = FuelAnalytics.calculate(listOf(row(1,45000.0),row(2,452300.0),row(3,45600.0),row(4,46100.0)))
+        assertEquals(1100.0,m.distance.kilometers!!,0.0)
+        assertEquals(1,m.skippedReadings)
+    }
+    @Test fun zeroOdometerIsNeverUsedAsAStartingPoint() {
+        val m = FuelAnalytics.calculate(listOf(row(1,0.0,0.0),row(2,50000.0),row(3,50400.0)))
+        assertEquals(400.0,m.distance.kilometers!!,0.0)
+        assertNotNull(m.consumedLiters)
+    }
+    @Test fun periodIncludesTheDriveSinceTheLastFillBeforeIt() {
+        val all = sample()
+        val m = FuelAnalytics.forWindow(all) { it.id in setOf("4","5") }
+        assertEquals(3250.0,m.distance.kilometers!!,0.0) // 26,000 (fill 3) → 29,250
+        assertEquals(20.0,m.consumedLiters!!,0.0)          // fills 3 and 4 used before fills 4 and 5
+        assertEquals(2000.0,m.applicableCost!!,0.0)
     }
     @Test fun sameDayDifferentTimesAreSupportedButConflictingInstantIsNot() {
         val a = row(1,100.0).copy(dateMillis=now)
         assertEquals(25.0,FuelAnalytics.calculate(listOf(a,row(2,125.0).copy(dateMillis=now+1000))).distance.kilometers!!,0.0)
         assertNull(FuelAnalytics.calculate(listOf(a,row(2,125.0).copy(dateMillis=now))).distance.kilometers)
+    }
+    @Test fun splitPaymentAtOneInstantCountsBothPurchasesWithoutFlaggingASkip() {
+        val first = row(1,100.0)
+        val split = row(2,100.0,5.0).copy(dateMillis=first.dateMillis)
+        val m = FuelAnalytics.calculate(listOf(first,split,row(3,200.0)))
+        assertEquals(100.0,m.distance.kilometers!!,0.0)
+        assertEquals(15.0,m.consumedLiters!!,0.0)
+        assertEquals(0,m.skippedReadings)
     }
     @Test fun missingLitersPricesAndNegativeCostAreUnavailable() {
         listOf(row(1,100.0).copy(fuelVolume=Double.NaN), row(1,100.0).copy(fuelPrice=0.0),

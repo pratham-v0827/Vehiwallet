@@ -30,7 +30,7 @@ data class ObservedDistance(
     val lastReadingMillis: Long?
 ) {
     val label: String get() = when (coverage) {
-        DistanceCoverage.OBSERVED -> "Observed distance between logged readings; period coverage may be partial"
+        DistanceCoverage.OBSERVED -> "Fill-to-fill distance, from your last fill before this period to your latest fill (partial if fills were not logged)"
         DistanceCoverage.INSUFFICIENT -> "Insufficient odometer coverage"
         DistanceCoverage.INVALID_READINGS -> "Invalid or inconsistent odometer readings"
     }
@@ -52,7 +52,9 @@ data class PeriodInsights(
     val otherChargeCount: Int,
     val consumedFuel: Double? = null,
     val applicableFuelCost: Double? = null,
-    val consumptionBasis: String = ""
+    val consumptionBasis: String = "",
+    /** Fills whose odometer was missing or out of sequence and were left out of the distance. */
+    val skippedReadings: Int = 0
 )
 
 /** Current month-to-date and the complete previous calendar month, each with independent coverage. */
@@ -84,9 +86,9 @@ object MobileInsights {
             sumAmounts(fuelAmounts), sumAmounts(serviceAmounts), sumAmounts(otherAmounts),
             sumAmounts(allAmounts), allAmounts.count { !validAmount(it) }
         )
-        val interval = FuelAnalytics.calculate(fuel)
+        val interval = FuelAnalytics.forWindow(fuelLogs) { it.dateMillis > 0 && dates.contains(it.dateMillis, timeZone) }
         return PeriodInsights(dates, spend, interval.distance, interval.costPerKm, fuel.size, service.size, other.size,
-            interval.consumedLiters, interval.applicableCost, interval.consumptionBasis)
+            interval.consumedLiters, interval.applicableCost, interval.consumptionBasis, interval.skippedReadings)
     }
 
     fun monthly(

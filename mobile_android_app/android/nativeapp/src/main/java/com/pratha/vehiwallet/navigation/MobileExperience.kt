@@ -306,7 +306,14 @@ internal fun sortLabel(sort: HistorySort): String = when(sort) {
 @Composable private fun CalculationNote(period: PeriodInsights) {
     var visible by remember { mutableStateOf(false) }
     Column {
-        Caption(if(period.distance.kilometers == null) "Insufficient or inconsistent fuel readings." else "Fuel-only interval · coverage may be partial")
+        Caption(when {
+            period.distance.kilometers == null && period.fuelLogCount == 0 -> "No fuel fills in this period."
+            period.distance.kilometers == null -> "Needs at least two fills with odometer readings to measure distance."
+            else -> "Measured fill to fill, including the drive since your last fill before this period."
+        })
+        if (period.skippedReadings > 0) Text((if (period.skippedReadings == 1) "1 fill was" else period.skippedReadings.toString() + " fills were") +
+            " left out of the distance because the odometer is missing or out of sequence. Fix it in Fuel → History.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         TextButton({ visible = true }) { Text("How these estimates work") }
     }
     if(visible) ModalBottomSheet(onDismissRequest = { visible = false }) {
@@ -315,7 +322,9 @@ internal fun sortLabel(sort: HistorySort): String = when(sort) {
             Text((period.dates.start?.toString() ?: "First record") + " — " + period.dates.end)
             Text(period.distance.label)
             Text(period.consumptionBasis)
-            Text("Cost/km uses fuel purchased before the newest fill divided by the observed fuel-odometer distance. Service and other costs are excluded. It is an estimate, not a measured tank-cost balance.")
+            Text("Distance covered adds up each fill-to-fill drive that ends in this period, starting from your last fill before it.")
+            Text("Cost/km divides what you paid for the fuel used on those drives by their distance. Service and other costs are excluded. It is an estimate, not a measured tank balance.")
+            if (period.skippedReadings > 0) Text(period.skippedReadings.toString() + " fill(s) skipped: their odometer is missing or breaks the sequence. Their purchases still count towards fuel and cost.")
             TextButton({ visible = false }) { Text("Got it") }
         }
     }
