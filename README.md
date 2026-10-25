@@ -11,24 +11,20 @@ Vehiwallet is a vehicle expense tracker for recording fuel, service, and other v
 
 ## Product capabilities
 
-### Native Android 1.3.0
+### Native Android 1.4.0
 
-The native Compose app has compact fuel/service entry and history, monthly insight stories, shared fuel analytics, read-only record receipts, and an account/settings hub. Version 1.3.0 corrects interval calculations and refines navigation and branding; it does not rewrite the application. The Capacitor web bundle and `web_app/` are unchanged.
+The native Compose app has compact fuel/service entry and history, monthly insight stories, shared fuel analytics, read-only record receipts, and an account/settings hub. Version 1.4.0 adds high-accuracy station location with full addresses, measures fuel stats fill to fill, and refines the fuel form. `web_app/fuel.{html,js}` received small data-integrity fixes.
 
-- Fuel history combines text search, inclusive local-date and station filters, and seven deterministic sort orders. The filter sheet uses draft selections until Apply is pressed.
-- Export either the current filtered/sorted rows or all fuel records as a real PDF, UTF-8 CSV, or XLSX workbook. Files are generated offline in app cache and shared through Android content URIs. Exports contain user details and notes: review the destination before sharing.
-- Home and Analytics default to the same **Last 6 Months** calendar window. Analytics also supports 7D, 30D, 3M, 1Y and All. Tap bars for details, swipe to browse, and share charts as PNG (at most 200 observations; shorten the period when needed).
-- Distance uses the latest minus earliest valid **fuel** odometer in the period, never service readings, odometer sums or a fabricated zero for missing readings. Fewer than two valid events, decreasing chronology and conflicting duplicates fail gracefully. Daily distance needs two distinct-time fuel events on that day; overnight gaps are not interpolated.
-- Estimated consumed litres exclude the newest fill by default. When both interval boundaries are explicitly full-tank records using the full-tank method, the existing replenishment convention is used instead: opening fill excluded, closing refill measures prior use. This does not mean the newly purchased fuel was consumed immediately.
-- Fuel cost/km uses prior applicable fuel purchases divided by observed distance. It excludes the newest purchase, service and other costs, and is unavailable for zero distance or incomplete/invalid interval prices and quantities. This is an estimate, not exact tank-inventory valuation. Purchase/spend charts still show actual purchases, including the latest fill.
-- A normal history tap opens read-only **Fuel Record Details**. Only the pencil/Edit action opens the form. Back/cancel returns to the record/history context. Details and receipts reuse the shared interval calculation for the previous fueling event through the selected record.
-- Download an intentionally rendered receipt PNG with Android's file picker, share its image through the native share sheet, or export a PDF. Station and available address components are displayed separately; missing area/pincode is never invented.
-- The home header uses a circular app icon and centered gradient wordmark. Profile holds account identity, Profile Settings, General Settings, Security Settings, Help, Feedback & Suggestions and confirmed Sign Out. Password management sends the existing secure reset link to the signed-in email.
-- A blank new fuel form can suggest nearby named stations using the existing Overpass provider. Suggestions match nearby results and recorded stations locally after a debounce. Manual entry works without permissions/network. Edits retain the saved station, including when an earlier location callback arrives late.
-- Fuel updates preserve unknown Firestore fields and hidden legacy after-level/mileage settings. The changed entry and affected mileage fields commit in one batch. Saves require a fresh server read; offline writes and cross-device serialization are not provided by this client-only change.
-- Service history is complete and searchable/filterable/sortable. Service entry retains its existing save-time date behavior. Native service edit/delete and native fuel deletion UI were not added; existing repository/web operations remain available.
+- **Station location.** The fuel form asks for location only when it opens (never at app launch, and at most once per visit automatically). It takes a high-accuracy GPS fix (up to 12 s, stops at ±25 m) and searches OpenStreetMap within 3 km. A station is filled in automatically only at ±50 m accuracy or better, within 150 m, and with no other pump within 40 m of it; otherwise the user picks from a nearby list with distances. The editable "Area, city, pincode" field is completed from OSM tags, Android Geocoder, then Nominatim; missing parts stay blank. If no pump is near, the user's current area is filled in. Manual entry always works. The device location is not copied to the user profile.
+- **Stats semantics (`FuelAnalytics.forWindow`).** Distance is measured **fill to fill**. A period counts the intervals that end inside it, anchored on the last fill **before** the period, so the drive into the period is included. Readings that are missing, zero or out of sequence are **skipped** using the longest non-decreasing odometer sequence; their purchases still count, and Home/Analytics show a red "fix it in Fuel → History" note. Litres used per interval: the closing refill between full-tank boundaries (full-tank method), otherwise the fuel bought at the opening fill. Cost/km divides purchases before each closing fill by the distance of intervals with complete price data. Service and other costs are excluded. Home and Analytics share the **Last 6 Months** window; Analytics also offers 7D/30D/3M/1Y/All. Record details and receipts use the same function.
+- **Fuel form.** Date **and time** chip ("Now" = stamped at save time), previous-fill odometer hint, and a "Save anyway" confirmation when the odometer is lower than the previous fill or higher than the next. Litres / ₹ per litre / Total paid with automatic third value, and a 0–8 gauge with explanation.
+- Fuel history combines text search (station, address, notes, fuel type, dates), inclusive local-date and station filters, and seven sort orders, and shows date/time and address per row. A history tap opens read-only **Fuel Record Details** with an explicit Edit action; receipts can be saved as PNG/PDF or shared. Records that only stored GPS coordinates show as "Unmapped location".
+- Export the filtered or all fuel records as PDF, UTF-8 CSV or XLSX through Android's share sheet. Exports contain user details and notes: review the destination before sharing.
+- Fuel updates preserve unknown Firestore fields and hidden legacy after-level/mileage settings. An edit that does not touch the station keeps every stored station field exactly. The changed entry and affected mileage fields commit in one batch. Saves require a fresh server read; offline writes and cross-device serialization are not provided by this client-only change.
+- The home header uses a circular app icon and centered gradient wordmark. Profile holds account identity, Profile Settings, General Settings, Security Settings (password reset link), Help, Feedback & Suggestions and confirmed Sign Out.
+- Service history is complete and searchable/filterable/sortable; service entry keeps its save-time date. Native service edit/delete and native fuel deletion UI are not provided; existing repository/web operations remain available.
 
-Release details: [`apk_release/README.md`](apk_release/README.md). Verification and limitations: [`mobile_android_app/TEST_REPORT_1.3.0.md`](mobile_android_app/TEST_REPORT_1.3.0.md). Earlier release evidence remains in [`mobile_android_app/TEST_REPORT_1.2.0.md`](mobile_android_app/TEST_REPORT_1.2.0.md).
+Release details: [`apk_release/README.md`](apk_release/README.md). Verification and limitations: [`mobile_android_app/TEST_REPORT_1.4.0.md`](mobile_android_app/TEST_REPORT_1.4.0.md). Earlier release evidence remains in [`TEST_REPORT_1.3.0.md`](mobile_android_app/TEST_REPORT_1.3.0.md) and [`TEST_REPORT_1.2.0.md`](mobile_android_app/TEST_REPORT_1.2.0.md).
 
 ### Existing cross-platform capabilities
 
@@ -77,7 +73,7 @@ Important entry points:
 - Firebase repositories: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/data/repository/`
 - Shared Compose design system: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/core/designsystem/`
 
-The native app uses Kotlin, Jetpack Compose, Navigation Compose, Hilt, Kotlin coroutines, Firebase Auth/Firestore, and DataStore. `FuelLogEngine.kt` owns pricing synchronization and saved mileage recalculation. `FuelAnalytics.kt` owns fuel-only distance, estimated consumption and cost/km; `MobileInsights.kt` centralizes period filtering. `FuelRecordPresentation.kt` supplies shared receipt/detail rows and sanitized station addresses. No new Firestore schema or cached aggregate collection is required.
+The native app uses Kotlin, Jetpack Compose, Navigation Compose, Hilt, Kotlin coroutines, Firebase Auth/Firestore, and DataStore. `FuelLogEngine.kt` owns pricing synchronization and saved mileage recalculation. `FuelAnalytics.kt` owns fuel-only distance, estimated consumption and cost/km; `MobileInsights.kt` centralizes period filtering. `FuelRecordPresentation.kt` supplies shared receipt/detail rows and sanitized station addresses. `StationPlace.kt` and `navigation/NearbyStations.kt` own station address formatting and the GPS/OpenStreetMap lookup. No cached aggregate collection is required.
 
 ## Data model and persistence
 
@@ -87,6 +83,8 @@ Firestore collections currently used by the application:
 - `fuel_logs`
 - `service_logs`
 - `other_charges`
+
+Fuel records written by Android 1.4.0+ also carry optional structured station fields: `station_address`, `station_area`, `station_city`, `station_state`, `station_pincode`, `station_lat`, `station_lon`, `location_accuracy_m` and `station_osm_id`. They are additive. Older records and web entries without them still work: `location` keeps the composite "Name, Area, City, State – PIN" text, and the web app clears the structured fields when it changes the station text.
 
 Fuel records may contain legacy or nullable values. New code must render missing historical values safely with a placeholder and must not fabricate data. Schema changes should be additive and backward compatible.
 
