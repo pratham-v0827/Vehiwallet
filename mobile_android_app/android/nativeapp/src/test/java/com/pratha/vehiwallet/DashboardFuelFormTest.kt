@@ -35,7 +35,7 @@ class DashboardFuelFormTest {
         vm.setLocationFromDevice("Duplicate callback", token)
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals("Device station", vm.uiState.value.location)
-        assertEquals(listOf(" Device station "), users.locations)
+        assertTrue("Location must not be copied to the profile", users.locations.isEmpty())
         assertNull(vm.beginDeviceLocationRequest())
     }
 
@@ -79,6 +79,57 @@ class DashboardFuelFormTest {
         assertEquals("", vm.uiState.value.location)
         vm.setLocationFromDevice("Current", second)
         assertEquals("Current", vm.uiState.value.location)
+    }
+
+    @Test fun gpsPlaceFillsNameAndFullAddressAndIsSavedStructured() {
+        val token = vm.beginDeviceLocationRequest()!!
+        val place = StationPlace("Indian Oil", "Kothrud", "Pune", "Maharashtra", "411038", 18.5, 73.8, 12.0, 40.0, "node/1")
+        assertTrue(vm.setPlaceFromDevice(place, token))
+        assertEquals("Indian Oil", vm.uiState.value.location)
+        assertEquals("Kothrud, Pune, Maharashtra – 411038", vm.uiState.value.stationAddress)
+        vm.onOdometerChanged("1500"); vm.onFuelVolumeChanged("10"); vm.onFuelPriceChanged("100"); vm.onMeterLevelChanged("1")
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        val input = fuel.lastInput!!
+        assertEquals("Indian Oil", input.stationName)
+        assertEquals("411038", input.stationPincode)
+        assertEquals("Kothrud", input.stationArea)
+        assertEquals(18.5, input.stationLatitude!!, 0.0)
+        assertEquals("Indian Oil, Kothrud, Pune, Maharashtra – 411038", input.location)
+    }
+
+    @Test fun explicitTapCanSearchAgainAfterManualTyping() {
+        vm.onLocationChanged("typo")
+        vm.onLocationChanged("")
+        assertNull(vm.beginDeviceLocationRequest())
+        assertNotNull(vm.beginExplicitLocationRequest())
+    }
+
+    @Test fun newEntryIsStampedAtSaveTimeUnlessUserPickedADate() {
+        val before = System.currentTimeMillis()
+        fillFuel()
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertTrue(fuel.lastInput!!.dateMillis >= before)
+        fillFuel()
+        vm.onFuelDateChanged(1_000_000L)
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1_000_000L, fuel.lastInput!!.dateMillis)
+    }
+
+    @Test fun lowerOdometerThanPreviousFillNeedsConfirmation() {
+        fuel.logs = listOf(fuelFixture("prev", 2000.0, 10.0, true, 1))
+        vm.refresh()
+        dispatcher.scheduler.advanceUntilIdle()
+        fillFuel()
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, fuel.saveCalls)
+        assertNotNull(vm.uiState.value.odometerWarning)
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fuel.saveCalls)
     }
 
     @Test fun blankProfileFuelTypeDoesNotBlockCreateAndEditableTypeIsSaved() {
@@ -131,6 +182,31 @@ class DashboardFuelFormTest {
         assertNull(input.gaugeTriggerLevel)
         assertEquals(false, input.gaugeTriggerEnabled)
         assertEquals(original.copy(notes = "Updated notes"), fuel.logs.single())
+    }
+
+    @Test fun editingACoordinateOnlyRecordNeverSavesTheUnmappedLabelAsItsName() {
+        val original = fuelFixture("edit").copy(stationName = "", location = "Lat 18.52043, Lon 73.85674")
+        fuel.logs = listOf(original)
+        vm.startEditingFuelLog(original)
+        assertEquals(FuelRecordPresentation.UNMAPPED, vm.uiState.value.location)
+        vm.onStationAddressChanged("Shivajinagar, Pune – 411005")
+        vm.addFuelLog()
+        dispatcher.scheduler.advanceUntilIdle()
+        val input = fuel.lastInput!!
+        assertEquals("Lat 18.52043, Lon 73.85674", input.stationName)
+        assertEquals("411005", input.stationPincode)
+        assertFalse(input.location.contains(FuelRecordPresentation.UNMAPPED))
+        val saved = FuelRecordPresentation.station(fuel.logs.single())
+        assertEquals(FuelRecordPresentation.UNMAPPED, saved.name)
+        assertEquals("Shivajinagar, Pune – 411005", saved.address)
+    }
+
+    @Test fun typingTheAddressDiscardsAGpsResultStillInFlight() {
+        val token = vm.beginDeviceLocationRequest()!!
+        vm.onStationAddressChanged("Baner, Pune")
+        assertFalse(vm.setPlaceFromDevice(StationPlace("HP", "Aundh", "Pune", "", "411007"), token))
+        assertEquals("Baner, Pune", vm.uiState.value.stationAddress)
+        assertEquals("", vm.uiState.value.location)
     }
 
     @Test fun duplicateFuelSaveIsRejectedBeforeLaunchAndFormIsFrozenUntilCompletion() {

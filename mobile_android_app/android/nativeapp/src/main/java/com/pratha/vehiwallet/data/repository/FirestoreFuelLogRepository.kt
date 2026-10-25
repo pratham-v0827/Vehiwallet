@@ -60,7 +60,11 @@ class FirestoreFuelLogRepository @Inject constructor(
             fuelType = input.fuelType, location = input.location, notes = input.notes, fullTank = input.fullTank,
             meterLevel = input.meterLevel, meterLevelAfter = input.meterLevelAfter, mileageMethod = input.mileageMethod,
             gaugeTriggerLevel = input.gaugeTriggerLevel, gaugeTriggerEnabled = input.gaugeTriggerEnabled,
-            mileageValue = null, dateMillis = input.dateMillis
+            mileageValue = null, dateMillis = input.dateMillis,
+            stationAddress = input.stationAddress, stationArea = input.stationArea, stationCity = input.stationCity,
+            stationState = input.stationState, stationPincode = input.stationPincode,
+            stationLatitude = input.stationLatitude, stationLongitude = input.stationLongitude,
+            locationAccuracyMeters = input.locationAccuracyMeters, stationOsmId = input.stationOsmId
         )
         val plan = FuelLogFormPolicy.planSave(current, entry, defaultGaugeTrigger, defaultGaugeEnabled)
         require(plan.mileageChanges.size + 1 <= 500) { "Too many affected fuel logs to save atomically. Please contact support." }
@@ -101,29 +105,38 @@ class FirestoreFuelLogRepository @Inject constructor(
     }
 
     private fun com.google.firebase.firestore.DocumentSnapshot.toFuelLog(): FuelLog? {
-        val methodRaw = (getString("mileage_method") ?: "full_tank").lowercase().trim()
+        val methodRaw = getStringSafely("mileage_method").ifBlank { "full_tank" }.lowercase().trim()
         val mileageMethod = if (methodRaw == "gauge") "gauge" else "full_tank"
         return FuelLog(
             id = id,
-            uid = getString("uid") ?: return null,
-            userName = getString("user_name").orEmpty(),
-            userEmail = getString("user_email").orEmpty(),
-            stationName = getString("station_name").orEmpty().ifBlank { getString("location").orEmpty() },
+            uid = (get("uid") as? String)?.takeIf { it.isNotBlank() } ?: return null,
+            userName = getStringSafely("user_name"),
+            userEmail = getStringSafely("user_email"),
+            stationName = getStringSafely("station_name").ifBlank { getStringSafely("location") },
             odometerReading = getDoubleSafely("odometer_reading") ?: Double.NaN,
             fuelVolume = getDoubleSafely("fuel_volume") ?: 0.0,
             fuelPrice = getDoubleSafely("fuel_price") ?: 0.0,
             fuelTotalCost = getDoubleSafely("fuel_total_cost") ?: 0.0,
-            fuelType = getString("fuel_type").orEmpty(),
-            location = getString("location").orEmpty(),
-            notes = getString("notes").orEmpty(),
-            fullTank = getBoolean("full_tank") == true,
+            fuelType = getStringSafely("fuel_type"),
+            location = getStringSafely("location"),
+            notes = getStringSafely("notes"),
+            fullTank = get("full_tank") == true,
             meterLevel = getIntSafely("meter_level"),
             meterLevelAfter = getIntSafely("meter_level_after"),
             mileageMethod = mileageMethod,
             gaugeTriggerLevel = getIntSafely("gauge_trigger_level"),
-            gaugeTriggerEnabled = getBoolean("gauge_trigger_enabled"),
+            gaugeTriggerEnabled = get("gauge_trigger_enabled") as? Boolean,
             mileageValue = getDoubleSafely("mileage_value"),
-            dateMillis = getTimestamp("date")?.toDate()?.time ?: 0L
+            dateMillis = getMillisSafely("date") ?: getMillisSafely("createdAt") ?: 0L,
+            stationAddress = getStringSafely("station_address"),
+            stationArea = getStringSafely("station_area"),
+            stationCity = getStringSafely("station_city"),
+            stationState = getStringSafely("station_state"),
+            stationPincode = getStringSafely("station_pincode"),
+            stationLatitude = getDoubleSafely("station_lat")?.takeIf { it.isFinite() && it in -90.0..90.0 },
+            stationLongitude = getDoubleSafely("station_lon")?.takeIf { it.isFinite() && it in -180.0..180.0 },
+            locationAccuracyMeters = getDoubleSafely("location_accuracy_m")?.takeIf { it.isFinite() && it >= 0 },
+            stationOsmId = getStringSafely("station_osm_id")
         )
     }
 
@@ -131,10 +144,25 @@ class FirestoreFuelLogRepository @Inject constructor(
         val value = get(field) ?: return null
         return when (value) {
             is Number -> value.toDouble()
-            is String -> value.toDoubleOrNull()
+            is String -> value.replace(",", "").trim().toDoubleOrNull()
             else -> null
         }
     }
+
+    /** Legacy documents may hold any type; a mismatch must not abort the whole history load. */
+    private fun com.google.firebase.firestore.DocumentSnapshot.getStringSafely(field: String): String = when (val value = get(field)) {
+        is String -> value
+        is Number, is Boolean -> value.toString()
+        else -> ""
+    }
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.getMillisSafely(field: String): Long? = when (val value = get(field)) {
+        is Timestamp -> value.toDate().time
+        is Date -> value.time
+        is Number -> value.toLong().takeIf { it > 0 }
+        is String -> value.trim().toLongOrNull()?.takeIf { it > 0 } ?: parseLegacyDate(value.trim())
+        else -> null
+    }?.takeIf { it > 0 }
 
     private fun com.google.firebase.firestore.DocumentSnapshot.getIntSafely(field: String): Int? {
         val value = get(field) ?: return null
@@ -145,6 +173,12 @@ class FirestoreFuelLogRepository @Inject constructor(
         }
     }
 }
+
+private fun parseLegacyDate(text: String): Long? =
+    listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd")
+        .firstNotNullOfOrNull { pattern ->
+            runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply { isLenient = false }.parse(text)?.time }.getOrNull()
+        }
 
 internal fun fuelLogMileageFields(log: FuelLog): Map<String, Any?> = mapOf("mileage_value" to log.mileageValue)
 
@@ -160,5 +194,14 @@ internal fun fuelLogEditableFields(log: FuelLog): Map<String, Any?> = mapOf(
     "full_tank" to log.fullTank,
     "meter_level" to log.meterLevel,
     "mileage_value" to log.mileageValue,
-    "date" to Timestamp(Date(log.dateMillis))
+    "date" to Timestamp(Date(log.dateMillis)),
+    "station_address" to log.stationAddress,
+    "station_area" to log.stationArea,
+    "station_city" to log.stationCity,
+    "station_state" to log.stationState,
+    "station_pincode" to log.stationPincode,
+    "station_lat" to log.stationLatitude,
+    "station_lon" to log.stationLongitude,
+    "location_accuracy_m" to log.locationAccuracyMeters,
+    "station_osm_id" to log.stationOsmId
 )

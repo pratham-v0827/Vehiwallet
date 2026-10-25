@@ -4,6 +4,7 @@ import com.pratha.vehiwallet.domain.model.DashboardStats
 import com.pratha.vehiwallet.domain.model.FuelLog
 import com.pratha.vehiwallet.domain.model.OtherCharge
 import com.pratha.vehiwallet.domain.model.ServiceLog
+import com.pratha.vehiwallet.domain.model.StationPlace
 
 data class DashboardUiState(
     val isLoading: Boolean = true,
@@ -28,7 +29,15 @@ data class DashboardUiState(
     val fuelVolume: String = "",
     val fuelPrice: String = "",
     val fuelTotalCost: String = "",
+    /** Station name typed or chosen in the form (kept as `location` for compatibility). */
     val location: String = "",
+    /** Postal address shown under the station: area, city, state and pincode. */
+    val stationAddress: String = "",
+    /** Structured place from GPS/OpenStreetMap; null when typed by hand. */
+    val stationPlace: StationPlace? = null,
+    val stationFieldsEdited: Boolean = false,
+    val fuelDateUserSet: Boolean = false,
+    val odometerWarning: String? = null,
     val notes: String = "",
     val fullTank: Boolean = false,
     val meterLevel: String = "",
