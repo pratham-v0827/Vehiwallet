@@ -77,7 +77,8 @@ data class HistoryQuery(
     val sort: HistorySort = HistorySort.NEWEST_FIRST
 ) {
     fun filterFuel(logs: List<FuelLog>, timeZone: TimeZone): List<FuelLog> = filter(logs, timeZone) {
-        Row(it.id, it.stationName, it.notes, it.dateMillis, it.odometerReading, it.fuelTotalCost)
+        Row(it.id, it.stationName, it.notes, it.dateMillis, it.odometerReading, it.fuelTotalCost,
+            listOf(it.stationAddress, it.location, it.fuelType).joinToString(" "))
     }
 
     fun filterService(logs: List<ServiceLog>, timeZone: TimeZone): List<ServiceLog> = filter(logs, timeZone) {
@@ -93,7 +94,7 @@ data class HistoryQuery(
             dates.contains(entry.date, timeZone) && (terms.isEmpty() || run {
                 val odo = if (entry.odometer.isFinite()) BigDecimal.valueOf(entry.odometer)
                     .stripTrailingZeros().toPlainString() else ""
-                val text = listOf(entry.station, entry.notes, odo,
+                val text = listOf(entry.station, entry.extra, entry.notes, odo,
                     HistoryDate.fromMillis(entry.date, timeZone).toString(),
                     *formats.map { it.format(Date(entry.date)) }.toTypedArray())
                     .joinToString(" ").lowercase(Locale.ROOT)
@@ -129,6 +130,6 @@ data class HistoryQuery(
 
     private data class Row(
         val id: String, val station: String, val notes: String, val date: Long,
-        val odometer: Double, val cost: Double
+        val odometer: Double, val cost: Double, val extra: String = ""
     )
 }
