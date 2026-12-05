@@ -3,6 +3,14 @@ system_app/*.json
 *.pem
 *.key
 .env
+.env.*
+!.env.example
+
+# Android signing and Firebase config (never commit)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
 
 # OS
 .DS_Store
@@ -11,10 +19,22 @@ Thumbs.db
 # Node
 node_modules/
 qa_tools/
+mobile_android_app/web_app/
+
+# Release builds (kept on disk in apk_release/, not in git)
 *.apk
+*.aab
 apk_release/*
 !apk_release/README.md
-mobile_android_app/web_app/
+
+# Android / Gradle build output
+.gradle/
+build/
+.cxx/
+.externalNativeBuild/
+local.properties
+*.iml
+*.hprof
 
 # Python
 __pycache__/
