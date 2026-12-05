@@ -1,4 +1,4 @@
-﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
 import {
   initializeAuth,
   onAuthStateChanged,
@@ -19,18 +19,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAcURt5oESeWiwGSeC7wURpiXU5EzoVrsU",
-  authDomain: "fueltrackerapp-39888.firebaseapp.com",
-  projectId: "fueltrackerapp-39888",
-  storageBucket: "fueltrackerapp-39888.firebasestorage.app",
-  messagingSenderId: "117648756158",
-  appId: "1:117648756158:web:cfbbaafa805448b7843def"
-};
-
-const ADMIN_UID = "3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1";
-const PREVIEW_EMAIL = "preview.user.v09@vehiwallet.app";
-const PREVIEW_PASSWORD = "Dummy@12345";
+import { firebaseConfig, ADMIN_UID, PREVIEW_EMAIL, PREVIEW_PASSWORD } from "./firebase_config.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = initializeAuth(app, {
