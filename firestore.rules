@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == "3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1";
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner() {
+      return isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+    function isOwnerCreate() {
+      return isSignedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isAdmin();
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /fuel_logs/{logId} {
+      allow create: if isAdmin() || isOwnerCreate();
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+
+    match /service_logs/{logId} {
+      allow create: if isAdmin() || isOwnerCreate();
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+
+    match /other_charges/{logId} {
+      allow create: if isAdmin() || isOwnerCreate();
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+  }
+}
