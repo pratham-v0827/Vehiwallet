@@ -1,8 +1,9 @@
-﻿import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 import { arrayUnion, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { auth, db, ADMIN_UID } from "./firebase_client.js";
 
-export const PREVIEW_EMAIL = "preview.user.v09@vehiwallet.app";
+import { PREVIEW_EMAIL } from "./firebase_config.js";
+export { PREVIEW_EMAIL };
 export const isPreviewProfile = (profile) => profile?.preview_mode === true || String(profile?.email || "").toLowerCase() === PREVIEW_EMAIL;
 
 export const money = (value) =>

@@ -1,14 +1,7 @@
-﻿import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-auth.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAcURt5oESeWiwGSeC7wURpiXU5EzoVrsU",
-  authDomain: "fueltrackerapp-39888.firebaseapp.com",
-  projectId: "fueltrackerapp-39888",
-  storageBucket: "fueltrackerapp-39888.firebasestorage.app",
-  messagingSenderId: "117648756158",
-  appId: "1:117648756158:web:cfbbaafa805448b7843def"
-};
+import { firebaseConfig } from "./firebase_config.js";
 
 initializeApp(firebaseConfig);
 const auth = getAuth();
