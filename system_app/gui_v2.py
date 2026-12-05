@@ -1,4 +1,5 @@
-﻿import sys
+import os
+import sys
 from PyQt5.QtWidgets import (
     QApplication, QWidget, QTableWidget, QTableWidgetItem, QVBoxLayout,
     QPushButton, QHBoxLayout, QMessageBox, QLineEdit, QLabel, QDialog, QFormLayout
@@ -9,7 +10,7 @@ from firebase_admin import credentials, firestore
 from datetime import datetime, timezone
 
 # Initialize Firebase
-cred = credentials.Certificate("fueltrackerapp-39888-firebase-adminsdk-fbsvc-0efe21557e.json")
+cred = credentials.Certificate(os.environ["GOOGLE_APPLICATION_CREDENTIALS"])
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 

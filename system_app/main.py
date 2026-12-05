@@ -1,9 +1,10 @@
+import os
 import firebase_admin
 from firebase_admin import credentials, firestore
 from datetime import datetime
 
 # Load your service account key
-cred = credentials.Certificate("fueltrackerapp-39888-firebase-adminsdk-fbsvc-0efe21557e.json")
+cred = credentials.Certificate(os.environ["GOOGLE_APPLICATION_CREDENTIALS"])
 firebase_admin.initialize_app(cred)
 
 # Connect to Firestore
