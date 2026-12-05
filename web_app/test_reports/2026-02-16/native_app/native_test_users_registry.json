@@ -5,19 +5,19 @@
     {
       "name": "Native QA Core",
       "email": "vehiwallet.native.qa.core.20260216180856@example.com",
-      "password": "Dummy@1234",
+      "password": "<redacted: kept outside git>",
       "uid": "6n1fGg5AdqW52fXtEblRQK7GBAE3"
     },
     {
       "name": "Native QA Analytics",
       "email": "vehiwallet.native.qa.analytics.20260216180856@example.com",
-      "password": "Dummy@1234",
+      "password": "<redacted: kept outside git>",
       "uid": "8Vnz08IYcAafsaNndHmdHsgfznX2"
     },
     {
       "name": "Native QA Crash",
       "email": "vehiwallet.native.qa.crash.20260216180856@example.com",
-      "password": "Dummy@1234",
+      "password": "<redacted: kept outside git>",
       "uid": "ydeaADROfOUcSewxni2STV4G1kc2"
     }
   ]

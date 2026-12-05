@@ -5,7 +5,7 @@
       "name": "uiux_settings_user",
       "purpose": "UI/UX settings persistence validation",
       "email": "vehiwallet.qa.uiux.20260215103616@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "ZKK9yKQjBuh31JvImVpg8Em0kZ72",
       "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
       "checks": {
@@ -18,7 +18,7 @@
       "name": "mileage_full_tank_user",
       "purpose": "Mileage logic validation - full tank",
       "email": "vehiwallet.qa.fulltank.20260215103616@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "t5QgW8K4W0aqJaXZCBQH7Gb92DI3",
       "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
       "checks": {
@@ -31,7 +31,7 @@
       "name": "mileage_gauge_user",
       "purpose": "Mileage logic validation - fuel gauge trigger",
       "email": "vehiwallet.qa.gauge.20260215103616@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "iATjZwwvwWT9Fl1ooeA0VJBRJ8b2",
       "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
       "checks": {
@@ -44,7 +44,7 @@
       "name": "history_limit_50_user",
       "purpose": "Fuel history visibility limit with 50 entries",
       "email": "vehiwallet.qa.history50.20260215103616@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "rex4NoJAKHgjwdBBYpA40sBLmBB2",
       "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
       "checks": {
@@ -58,7 +58,7 @@
       "name": "history_limit_10_user",
       "purpose": "Fuel history visibility limit with 10 entries",
       "email": "vehiwallet.qa.history10.20260215103616@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "DUJXXXSdD1MaBbJBb6pwVIhqpPi1",
       "created_at_utc": "2026-02-15T10:36:16.610460+00:00",
       "checks": {
@@ -72,7 +72,7 @@
       "name": "analytics_validation_user",
       "purpose": "High-volume analytics validation over 3 years",
       "email": "vehiwallet.qa.analytics.20260215105007@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "kf5641tWUCQDdlwaGpqJYCuFDan1",
       "created_at_utc": "2026-02-15T10:50:07.785381+00:00",
       "checks": {
@@ -89,7 +89,7 @@
       "name": "master_qa_user",
       "purpose": "Single account for complete manual + regression QA",
       "email": "vehiwallet.qa.master@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "vuDw32IRewaolYm3FrLWhZxfEKe2",
       "created_at_utc": "2026-02-15T11:30:29.436267+00:00",
       "checks": {
@@ -103,7 +103,7 @@
       "name": "qa_admin_ops_user",
       "purpose": "Admin-adjacent operational scenarios (user-side only checks)",
       "email": "vehiwallet.qa.adminops@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "aJ2mVhXPebOIF7fqjMhmTcbaihm1",
       "created_at_utc": "2026-02-15T11:46:23.216102+00:00",
       "checks": {}
@@ -112,7 +112,7 @@
       "name": "qa_restricted_user",
       "purpose": "Restricted-access path validation user",
       "email": "vehiwallet.qa.restricted@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "dLqHK3Y7O6NA10IRoPA4WpMSzuo2",
       "created_at_utc": "2026-02-15T11:46:30.144597+00:00",
       "checks": {}
@@ -121,7 +121,7 @@
       "name": "qa_perf_stress_user",
       "purpose": "Large-volume performance and analytics stress user",
       "email": "vehiwallet.qa.perfstress@example.com",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "eC6mJVgdyRVvdq4s8niICUI1sqn1",
       "created_at_utc": "2026-02-15T11:46:32.851539+00:00",
       "checks": {}
@@ -130,7 +130,7 @@
       "name": "preview_user",
       "purpose": "Read-only product preview mode account for app/web demo",
       "email": "preview.user.v09@vehiwallet.app",
-      "password": "Dummy@12345",
+      "password": "<redacted: kept outside git>",
       "uid": "HeRjllynC3YfDyi4clAvt5fVOpt1",
       "created_at_utc": "2026-02-17T01:42:00+00:00",
       "checks": {
