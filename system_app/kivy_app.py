@@ -1,4 +1,5 @@
-﻿from kivy.app import App
+import os
+from kivy.app import App
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
@@ -11,7 +12,7 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 
 # Firebase initialization
-cred = credentials.Certificate("VehiwalletApp-39888-firebase-adminsdk-fbsvc-0efe21557e.json")
+cred = credentials.Certificate(os.environ["GOOGLE_APPLICATION_CREDENTIALS"])
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 COLLECTION = "fuel_logs"
