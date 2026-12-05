@@ -10,6 +10,30 @@ def localPropertiesFile = rootProject.file('local.properties')
 if (localPropertiesFile.exists()) localPropertiesFile.withInputStream { localProperties.load(it) }
 def mapsApiKey = (localProperties.getProperty('MAPS_API_KEY') ?: System.getenv('MAPS_API_KEY') ?: '').trim()
 
+// Firebase project settings. The defaults point at the Vehiwallet project; to run your own copy,
+// set these keys in local.properties (or as environment variables). They are public identifiers,
+// not secrets: data access is enforced by firestore.rules. See README > Self-hosting.
+def configValue = { String key, String fallback ->
+    (localProperties.getProperty(key) ?: System.getenv(key) ?: fallback).trim()
+}
+def firebaseSettings = [
+    FIREBASE_API_KEY            : configValue('FIREBASE_API_KEY', 'AIzaSyAc9UMdW8e5eb3Q3EfW8VG4SgLPtyGgPDA'),
+    FIREBASE_APP_ID             : configValue('FIREBASE_APP_ID', '1:117648756158:web:cfbbaafa805448b7843def'),
+    FIREBASE_PROJECT_ID         : configValue('FIREBASE_PROJECT_ID', 'fueltrackerapp-39888'),
+    FIREBASE_GCM_SENDER_ID      : configValue('FIREBASE_GCM_SENDER_ID', '117648756158'),
+    FIREBASE_STORAGE_BUCKET     : configValue('FIREBASE_STORAGE_BUCKET', 'fueltrackerapp-39888.firebasestorage.app'),
+    VEHIWALLET_ADMIN_UID        : configValue('VEHIWALLET_ADMIN_UID', '3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1'),
+    VEHIWALLET_PREVIEW_EMAIL    : configValue('VEHIWALLET_PREVIEW_EMAIL', 'preview.user.v09@vehiwallet.app'),
+    VEHIWALLET_PREVIEW_PASSWORD : configValue('VEHIWALLET_PREVIEW_PASSWORD', 'Dummy@12345'),
+]
+
+// Release versions come from the git tag in CI (-PversionName=1.6.0); see RELEASING.md.
+// versionCode = major * 10000 + minor * 100 + patch, so it always increases (1.6.0 -> 10600).
+def releaseVersionName = project.findProperty('versionName')
+def releaseVersionCode = releaseVersionName ? releaseVersionName.tokenize('.').with { p ->
+    (p[0] as int) * 10000 + (p[1] as int) * 100 + (p[2] as int)
+} : null
+
 android {
     namespace 'com.pratha.vehiwallet'
     compileSdk rootProject.ext.compileSdkVersion
@@ -18,14 +42,15 @@ android {
         applicationId 'com.pratha.vehiwallet'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 150
-        versionName '1.5.0'
+        versionCode releaseVersionCode ?: 150
+        versionName releaseVersionName ?: '1.5.0'
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables {
             useSupportLibrary true
         }
         buildConfigField 'String', 'MAPS_API_KEY', '"' + mapsApiKey + '"'
+        firebaseSettings.each { key, value -> buildConfigField 'String', key, '"' + value + '"' }
         manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
     }
 
