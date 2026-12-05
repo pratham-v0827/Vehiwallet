@@ -1,37 +1,75 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == "3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1";
-    }
     function isSignedIn() {
       return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn() && request.auth.uid == "3ImkJFQsyAMEXPLE6Ipq8nQ0wVs1";
+    }
+    // Shared demo account. Its password ships in the web and Android apps by design,
+    // so anyone can sign in as it: keep it read-only apart from login activity.
+    function isPreview() {
+      return isSignedIn() && request.auth.token.email == "preview.user.v09@vehiwallet.app";
+    }
+    function canWrite() {
+      return isSignedIn() && !isPreview();
     }
     function isOwner() {
       return isSignedIn() && resource.data.uid == request.auth.uid;
     }
-    function isOwnerCreate() {
-      return isSignedIn() && request.resource.data.uid == request.auth.uid;
+    function writesOwnUid() {
+      return request.resource.data.uid == request.auth.uid;
+    }
+
+    // Fields the apps write on every sign-in (web user_auth.js updateLoginTelemetry,
+    // Android FirestoreUserRepository.updateAppActivity).
+    function onlyLoginActivity() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'app_last_active_at', 'app_last_active_source', 'app_last_session_source',
+        'app_last_active_app_at', 'app_last_active_web_at', 'app_platform',
+        'app_user_agent', 'app_device_summary', 'app_device_model', 'app_install_id',
+        'updatedAt'
+      ]);
+    }
+    // Only the admin may change a user's status (e.g. "restricted") or preview flag.
+    function keepsProtectedFields() {
+      return request.resource.data.get('status', 'active') == resource.data.get('status', 'active')
+        && request.resource.data.get('preview_mode', false) == resource.data.get('preview_mode', false);
     }
 
     match /users/{userId} {
       allow read, write: if isAdmin();
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if canWrite() && request.auth.uid == userId
+        && request.resource.data.get('status', 'active') == 'active'
+        && request.resource.data.get('preview_mode', false) == false;
+      allow update: if isSignedIn() && request.auth.uid == userId && (
+        (canWrite() && keepsProtectedFields())
+        || (isPreview() && onlyLoginActivity())
+      );
+      allow delete: if canWrite() && request.auth.uid == userId;
     }
 
     match /fuel_logs/{logId} {
-      allow create: if isAdmin() || isOwnerCreate();
-      allow read, update, delete: if isAdmin() || isOwner();
+      allow create: if isAdmin() || (canWrite() && writesOwnUid());
+      allow read: if isAdmin() || isOwner();
+      allow update: if isAdmin() || (canWrite() && isOwner() && writesOwnUid());
+      allow delete: if isAdmin() || (canWrite() && isOwner());
     }
 
     match /service_logs/{logId} {
-      allow create: if isAdmin() || isOwnerCreate();
-      allow read, update, delete: if isAdmin() || isOwner();
+      allow create: if isAdmin() || (canWrite() && writesOwnUid());
+      allow read: if isAdmin() || isOwner();
+      allow update: if isAdmin() || (canWrite() && isOwner() && writesOwnUid());
+      allow delete: if isAdmin() || (canWrite() && isOwner());
     }
 
     match /other_charges/{logId} {
-      allow create: if isAdmin() || isOwnerCreate();
-      allow read, update, delete: if isAdmin() || isOwner();
+      allow create: if isAdmin() || (canWrite() && writesOwnUid());
+      allow read: if isAdmin() || isOwner();
+      allow update: if isAdmin() || (canWrite() && isOwner() && writesOwnUid());
+      allow delete: if isAdmin() || (canWrite() && isOwner());
     }
   }
 }
