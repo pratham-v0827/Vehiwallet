@@ -43,3 +43,6 @@ __pycache__/
 # Editor
 .vscode/
 .idea/
+
+# Firebase emulator logs
+*-debug.log
