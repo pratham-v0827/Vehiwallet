@@ -4,6 +4,23 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Security cleanup: admin key rotation, Firestore rules, release tags
+
+### Changes and root causes
+
+- **Leaked admin key replaced.** The Firebase Admin service-account key had been committed in the first commits (2026-02-09/10, still in history). A new key was created and stored outside the repo; the old key was disabled, then deleted in Google Cloud, so the copy in history no longer works. `system_app/*.py` and the local `qa_tools/` scripts now read the key path from `GOOGLE_APPLICATION_CREDENTIALS`.
+- **Firestore rules are now in git** (`firestore.rules`, `firebase.json`, `.firebaserc`): first the deployed ruleset as released on 2026-02-15, then a hardened version. The shared preview account (its password ships in both apps by design) becomes read-only apart from login-activity fields. Users can no longer change their own `status` or `preview_mode`, and updates must keep the record's `uid`.
+- **Test-account passwords redacted** from the committed QA registries and result files. Originals are kept in the ignored `qa_tools/credentials_local/`. Earlier commits still contain them.
+- **Repository hygiene:** the five `v0.0.x` APKs are no longer tracked (moved to the ignored `apk_release/archive_legacy/`). `.gitignore` now covers keystores, `keystore.properties`, `google-services.json`, `.env.*`, `*.aab`, Android build output and emulator logs.
+- **Release tags** `v1.0.0`–`v1.5.0` were pushed, each on the commit that set that version.
+
+### Verification and delivery
+
+- `firestore_tests/` (`npm test`, local emulator): the hardened rules pass 27/27 access scenarios. The deployed rules pass 17/27; the 10 failures are the holes listed above.
+- The new key was accepted by Google's token endpoint. After disabling, the old key was refused ("Invalid JWT Signature"), and it was then deleted. The Keys page lists only the new key.
+- All 7 updated Python scripts compile (`py_compile`).
+- Not done: **the hardened rules are not deployed** (`firebase deploy --only firestore:rules`), and git history has not been rewritten. No Android or web app code changed in this entry.
+
 ## 2026-10-26 — Working station search, map picker, app-wide redesign and APK 1.5.0
 
 ### Changes and root causes
