@@ -3,9 +3,11 @@ package com.pratha.vehiwallet.core.firebase
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import com.pratha.vehiwallet.BuildConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Initializes Firebase from the build's FIREBASE_* settings (see nativeapp/build.gradle). */
 @Singleton
 class FirebaseBootstrapper @Inject constructor() {
 
@@ -13,11 +15,11 @@ class FirebaseBootstrapper @Inject constructor() {
         if (FirebaseApp.getApps(context).isNotEmpty()) return
 
         val options = FirebaseOptions.Builder()
-            .setApiKey("AIzaSyAcURt5oESeWiwGSeC7wURpiXU5EzoVrsU")
-            .setApplicationId("1:117648756158:web:cfbbaafa805448b7843def")
-            .setProjectId("fueltrackerapp-39888")
-            .setGcmSenderId("117648756158")
-            .setStorageBucket("fueltrackerapp-39888.firebasestorage.app")
+            .setApiKey(BuildConfig.FIREBASE_API_KEY)
+            .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+            .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+            .setGcmSenderId(BuildConfig.FIREBASE_GCM_SENDER_ID)
+            .setStorageBucket(BuildConfig.FIREBASE_STORAGE_BUCKET)
             .build()
 
         FirebaseApp.initializeApp(context, options)
