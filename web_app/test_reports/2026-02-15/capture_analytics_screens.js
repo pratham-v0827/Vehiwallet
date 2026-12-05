@@ -1,4 +1,4 @@
-﻿const { chromium } = require('playwright');
+const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
@@ -7,7 +7,7 @@ const path = require('path');
   fs.mkdirSync(outDir, { recursive: true });
 
   const email = 'vehiwallet.qa.analytics.20260215105007@example.com';
-  const password = 'Dummy@12345';
+  const password = process.env.QA_PASSWORD;
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
