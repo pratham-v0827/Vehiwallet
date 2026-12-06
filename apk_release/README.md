@@ -25,14 +25,13 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 
 ## Release checklist
 
-- [ ] Update `versionName` and `versionCode`.
-- [ ] Run the applicable tests.
-- [ ] From 1.6.0 on, release APKs are built and signed by CI from a `vX.Y.Z` tag; see [`RELEASING.md`](../RELEASING.md). The steps below are the manual history up to 1.5.0.
-- [ ] Build `:nativeapp:assembleDebug` or the approved release variant.
-- [ ] Copy the output to `apk_release/vehiwallet_apk_<version>.apk`.
-- [ ] Verify the APK exists and has non-zero size.
-- [ ] Update this README and root `update_log.md`.
-- [ ] Review the diff and push the commit without force-pushing.
+From 1.6.0 on, follow [`RELEASING.md`](../RELEASING.md): the version comes from the `vX.Y.Z` tag, and CI builds, signs, verifies and publishes the APK. Afterwards:
+
+- [ ] Download the release APK and check it against `SHA256SUMS.txt`, `apksigner verify --print-certs` and `gh attestation verify`.
+- [ ] Install it over the previous release on an emulator or device, and check that the app launches.
+- [ ] Add the release to "Release history" below and to the root `update_log.md`, with the size, checksum and the checks actually run.
+
+Up to 1.5.0, releases were built locally and copied into this folder by hand.
 
 ## Release history
 

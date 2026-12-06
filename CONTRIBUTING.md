@@ -10,7 +10,7 @@ Follow **Quick start** in the [README](README.md). For changes that touch data a
 
 1. Open an issue first for anything larger than a small fix, so the approach can be agreed.
 2. Branch from `main` (`feat/…`, `fix/…`, `docs/…`).
-3. Keep commits small and use [Conventional Commits](https://www.conventionalcommits.org/) messages, e.g. `fix(web): keep station fields in sync`. Release notes are generated from them.
+3. Keep commits small and use [Conventional Commits](https://www.conventionalcommits.org/) messages, e.g. `fix(web): keep station fields in sync`. Give the pull request a title in the same style: GitHub builds the release notes from merged pull request titles.
 4. Run the checks for the areas you touched (README → Testing and quality checks).
 5. Add a dated entry to [`update_log.md`](update_log.md) saying what changed and what you verified. Only claim checks you actually ran.
 6. Open a pull request. CI must pass, and a maintainer reviews before merging.
@@ -20,7 +20,7 @@ Follow **Quick start** in the [README](README.md). For changes that touch data a
 - **Data safety:** Firestore schema changes must be additive and backward compatible. Existing records can have missing or legacy fields; render them safely and never fabricate values.
 - **Security:** never commit secrets (service-account keys, keystores, `local.properties`, `.env` files). Access control belongs in `firestore.rules`, with a test in `firestore_tests/`; client-side checks are not a security boundary.
 - **Parity:** a user-facing change to one client should say whether the other client needs the same change.
-- **Dependencies:** prefer what is already in the project. Dependabot proposes updates weekly.
+- **Dependencies:** prefer what is already in the project. Dependabot proposes Gradle updates weekly, and npm and GitHub Actions updates monthly.
 
 ## Reporting bugs and security issues
 

@@ -1,5 +1,5 @@
 // Firestore security-rules tests. Run from this folder: npm install && npm test
-// (needs Java 11+; starts the local Firestore emulator, never touches the live project).
+// (needs Java 21+ for firebase-tools 15; starts the local Firestore emulator, never touches the live project).
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
