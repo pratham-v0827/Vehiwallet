@@ -20,7 +20,8 @@ From 1.6.0 on, APKs are built and signed by CI and published on GitHub Releases 
 
 - **`release` environment:** the maintainer is a required reviewer, and only `v*.*.*` tags may deploy. `release-android.yml` now runs in it (`environment: release`). The three signing secrets still have to be re-entered there by the maintainer; the repository-level copies stay until then, so releases keep working.
 - **Tag rulesets:** "Release tags: only admins create" (creation, admin bypass) and "Release tags: never move or delete" (update, deletion, force push; no bypass), both on `refs/tags/v*`.
-- **CodeQL default setup** is on (actions, java-kotlin, javascript-typescript, python).
+- **CodeQL default setup** is on for GitHub Actions, JavaScript and Python. The first run passed and found no alerts.
+  - Kotlin is not covered. Default setup's autobuild can't find the Gradle project under `mobile_android_app/android`, so Kotlin needs an advanced-setup workflow with an explicit build.
 - **Immutable releases** are on. The pinned `action-gh-release` uploads assets before it publishes, so the release workflow is compatible.
 - **Not changed:** secret-scanning alert #3 stays open. The admin account can't list service-account keys (IAM returns 403), so the deletion of the leaked key couldn't be checked from here; the leaked key is not the key the admin tooling uses now.
 
