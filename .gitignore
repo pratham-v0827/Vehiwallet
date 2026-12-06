@@ -1,4 +1,4 @@
-﻿# Secrets
+# Secrets
 system_app/*.json
 *.pem
 *.key
@@ -19,7 +19,6 @@ Thumbs.db
 # Node
 node_modules/
 qa_tools/
-mobile_android_app/web_app/
 
 # Release builds (kept on disk in apk_release/, not in git)
 *.apk
