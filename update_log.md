@@ -4,6 +4,23 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Open-source readiness: native-only Android, CI, release signing
+
+### Changes and root causes
+
+- **Capacitor wrapper removed.** The Android project is now the native Compose app only (`:nativeapp`). The wrapper module (`:app`, `com.pratha.fueltracker`, last shipped as v0.7.1) and its Node.js files are gone. Its git-ignored generated modules had meant a fresh clone could not configure the Gradle build. `web_app/` is unchanged and stays a separate client.
+- **Bring-your-own Firebase.** The web app reads Firebase settings, the admin UID and the preview account from `web_app/firebase_config.js` (previously copied into five modules). Android reads them from `local.properties` or environment variables, defaulting to the Vehiwallet project.
+- **Release builds.** `vehiwallet_logo.png` was a JPEG, which broke release builds; it is now `.jpg`. Two unused audio files (about 6 MB) were removed. `-PversionName=X.Y.Z` sets `versionCode = X*10000 + Y*100 + Z`.
+- **Release signing with key rotation.** There is a new release key (kept outside the repo) and a committed lineage from the old debug key. CI signs releases with both, so Android 9+ trusts the new key and Android 7–8 keep verifying the old one.
+- **CI and docs.** `ci.yml` runs path-filtered Android, web and rules checks. `release-android.yml` builds and publishes signed APKs from tags. `deploy-firebase.yml` deploys rules and Hosting from `main`. Also added Dependabot, an MIT `LICENSE`, CONTRIBUTING, SECURITY, RELEASING, and README sections on self-hosting and quick start.
+
+### Verification and delivery
+
+- Fresh clone with no `node_modules`: `:nativeapp:assembleRelease` succeeds. Working tree: 109 JVM tests pass, `lintDebug` 0 errors (40 warnings), debug APK 27,158,123 bytes, release APK 19,989,369 bytes (not debuggable, 1.6.0 / 10600).
+- Emulator (API 36.1): the released 1.5.0 APK installed, then a 1.6.0 APK signed with the new key and lineage installed over it ("Success"). The package lists the release key with the debug key as a past signature; the app launched with no crashes.
+- Web (served from localhost): sign-in, Preview Mode sign-in, dashboard, settings and profile load with no console errors after the config refactor.
+- Not verified here: the release and deploy workflows (they need the signing secrets and a public repo or a deploy key), instrumented tests in CI, and physical devices.
+
 ## 2026-12-06 — Security cleanup: admin key rotation, Firestore rules, release tags
 
 ### Changes and root causes
