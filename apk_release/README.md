@@ -4,19 +4,14 @@ This folder is the local release workspace for versioned Vehiwallet APKs.
 
 ## Current release
 
-- Version: `1.5.0`
-- Version code: `150`
-- File: `vehiwallet_apk_1.5.0.apk` (also published to `G:\VehiWallet-Releases\1.5.0\` with `RELEASE_NOTES_1.5.0.md` and `SHA256SUMS.txt`)
-- Variant: native Android debug APK, built without `MAPS_API_KEY` (OpenStreetMap station data and map)
-- Source build module: `mobile_android_app/android/nativeapp`
-- Package: `com.pratha.vehiwallet`
-- Build command: `:nativeapp:assembleDebug`
-- Verified size: `33,052,584` bytes (built 2026-10-26)
-- SHA-256: `fbc014bb10192eb3e103f4717e52ad2a8b9df22550a793317919ef008fe54330`
-- Signing: existing Android Debug certificate; APK Signature Scheme v2 verified with `apksigner`. Not a production-signed Play Store package.
-- Minimum Android API: `24`; target API: `36`.
-- Checks: 109 JVM tests passed. 16/16 emulator tests passed (API 36.1, 126.4 s), including a screen tour with real emulator GPS. Screenshots reviewed in light and dark/1.3× text. Debug build success; lint 0 errors / 42 warnings / 1 hint. The APK installed and cold-launched to the sign-in screen. The Google Maps path is untested (no key). See the [test report](../mobile_android_app/TEST_REPORT_1.5.0.md).
+- Version: `1.6.0`, version code `10600`. Download it from [GitHub Releases](https://github.com/pratham-v0827/Vehiwallet/releases/tag/v1.6.0).
+- File: `vehiwallet_apk_1.6.0.apk`, 20,092,032 bytes, SHA-256 `a43e67e7c3f69041aed28844aa7a263fb7672e467a8010714a8b22c8dbeaabed` (also in the release's `SHA256SUMS.txt`).
+- Built and signed by CI (`release-android.yml`) from tag `v1.6.0`, with a GitHub build provenance attestation (`gh attestation verify vehiwallet_apk_1.6.0.apk --repo pratham-v0827/Vehiwallet`).
+- Variant: native release build (not debuggable), without `MAPS_API_KEY` (OpenStreetMap). Package `com.pratha.vehiwallet`; minimum API 24, target API 36.
+- Signing: release key `CN=Vehiwallet` (certificate SHA-256 `91fc80f9…1b5d`) with a rotation lineage from the Android Debug key used for 1.0.0–1.5.0. Android 9+ verify the release key; Android 7–8 verify the original signer.
+- Checks: 109 JVM tests in CI. On an API 36.1 emulator, the released 1.5.0 was installed and then upgraded in place to the published 1.6.0 APK; the app launched with 0 crashes.
 
+From 1.6.0 on, APKs are no longer copied into this folder: GitHub Releases is the distribution channel (see [`RELEASING.md`](../RELEASING.md)).
 APK binaries in this folder are ignored by Git so the repository does not grow with generated build artifacts. This README remains tracked so the release convention and current version are visible to every contributor.
 
 ## Versioning rules
@@ -40,6 +35,15 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 - [ ] Review the diff and push the commit without force-pushing.
 
 ## Release history
+
+### 1.6.0 — 2026-12-06
+
+Backward-compatible release, version code `10600`. The first open-source release, and the first one built and signed by CI.
+
+- Android is now the native app only: the Capacitor wrapper was removed. The release APK is about 20 MB (1.5.0: about 33 MB) after dropping unused audio and switching from a debug build to a release build.
+- Firebase settings are configurable for self-hosting. The Firestore rules were hardened (the preview account is read-only; users can't change their own status) and deployed on 2026-12-06.
+- Signed with the new release key plus a rotation lineage, so it installs over 1.0.0–1.5.0 without uninstalling.
+- Not claimed: physical-device testing, instrumented tests in CI, the Google Maps path.
 
 ### 1.5.0 — 2026-10-26
 
