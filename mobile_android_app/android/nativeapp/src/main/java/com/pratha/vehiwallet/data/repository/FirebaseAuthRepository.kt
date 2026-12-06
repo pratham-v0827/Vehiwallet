@@ -28,11 +28,6 @@ class FirebaseAuthRepository @Inject constructor(
         firebaseAuth.sendPasswordResetEmail(email).await()
     }
 
-    override suspend fun isRegisteredEmail(email: String): Boolean {
-        val methods = firebaseAuth.fetchSignInMethodsForEmail(email).await().signInMethods.orEmpty()
-        return methods.isNotEmpty()
-    }
-
     override suspend fun signOut() {
         firebaseAuth.signOut()
     }

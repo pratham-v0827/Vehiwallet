@@ -58,26 +58,36 @@ class FirestoreExpenseRepository @Inject constructor(
         firestore.collection(AppConstants.Collections.OTHER_CHARGES).add(data).await()
     }
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.toServiceLog(): ServiceLog? {
-        return ServiceLog(
-            id = id,
-            uid = getString("uid") ?: return null,
-            stationName = getString("station_name").orEmpty(),
-            odometer = getDouble("odometer") ?: 0.0,
-            amount = getDouble("amount") ?: 0.0,
-            notes = getString("notes").orEmpty(),
-            dateMillis = getTimestamp("date")?.toDate()?.time ?: 0L
-        )
-    }
+    // Type-tolerant: one legacy document with a string amount or a text date must not
+    // fail the whole Home/expenses load (getDouble/getTimestamp throw on a type mismatch).
+    private fun com.google.firebase.firestore.DocumentSnapshot.toServiceLog(): ServiceLog? =
+        serviceLogFromFields(id, data.orEmpty())
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.toOtherCharge(): OtherCharge? {
-        return OtherCharge(
-            id = id,
-            uid = getString("uid") ?: return null,
-            categoryName = getString("category_name").orEmpty(),
-            amount = getDouble("amount") ?: 0.0,
-            notes = getString("notes").orEmpty(),
-            dateMillis = getTimestamp("date")?.toDate()?.time ?: 0L
-        )
-    }
+    private fun com.google.firebase.firestore.DocumentSnapshot.toOtherCharge(): OtherCharge? =
+        otherChargeFromFields(id, data.orEmpty())
+}
+
+internal fun serviceLogFromFields(id: String, fields: Map<String, Any?>): ServiceLog? {
+    val uid = (fields["uid"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+    return ServiceLog(
+        id = id,
+        uid = uid,
+        stationName = firestoreString(fields["station_name"]),
+        odometer = firestoreDouble(fields["odometer"]) ?: 0.0,
+        amount = firestoreDouble(fields["amount"]) ?: 0.0,
+        notes = firestoreString(fields["notes"]),
+        dateMillis = firestoreMillis(fields["date"]) ?: firestoreMillis(fields["createdAt"]) ?: 0L
+    )
+}
+
+internal fun otherChargeFromFields(id: String, fields: Map<String, Any?>): OtherCharge? {
+    val uid = (fields["uid"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+    return OtherCharge(
+        id = id,
+        uid = uid,
+        categoryName = firestoreString(fields["category_name"]),
+        amount = firestoreDouble(fields["amount"]) ?: 0.0,
+        notes = firestoreString(fields["notes"]),
+        dateMillis = firestoreMillis(fields["date"]) ?: firestoreMillis(fields["createdAt"]) ?: 0L
+    )
 }
