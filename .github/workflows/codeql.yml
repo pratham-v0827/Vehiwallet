@@ -79,3 +79,20 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql-sarif
+
+      # Guard against a silent loss of coverage (a build that compiled nothing, or a Kotlin
+      # version the CodeQL extractor doesn't support): the database must contain Kotlin code.
+      - name: Check that Kotlin code was extracted
+        if: matrix.language == 'java-kotlin'
+        env:
+          SARIF: ${{ runner.temp }}/codeql-sarif/java.sarif
+        run: |
+          metric() { jq --arg id "$1" '[.runs[].properties.metricResults[]? | select(.ruleId == $id) | .value] | add // 0' "$SARIF"; }
+          kotlin=$(metric java/summary/lines-of-code-kotlin)
+          java=$(metric java/summary/lines-of-code-java)
+          echo "CodeQL extracted $kotlin lines of Kotlin and $java lines of Java." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$kotlin" -le 0 ]; then
+            echo "::error::The CodeQL database has no Kotlin code; the traced Gradle build compiled nothing CodeQL could extract."
+            exit 1
+          fi
