@@ -1,6 +1,2 @@
-include ':app'
-include ':capacitor-cordova-android-plugins'
-project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+// Vehiwallet Android: a single native Kotlin/Jetpack Compose app. No Capacitor or Node.js needed.
 include ':nativeapp'
-
-apply from: 'capacitor.settings.gradle'
