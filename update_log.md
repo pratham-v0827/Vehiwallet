@@ -2,7 +2,47 @@
 
 This file records committed and pushed changes. Update it before every commit or push with the date, commit scope, verification performed, and any known limitations. Entries must describe what actually happened; do not mark a check as passed unless it was run successfully.
 
-APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
+From 1.6.0 on, APKs are built and signed by CI and published on GitHub Releases (see `RELEASING.md`); earlier APKs were kept in the ignored `apk_release/` workspace as `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
+
+## 2026-12-06 — Web deploy; CI, release and dependency hardening (M4)
+
+### Deploy
+
+- **Hosting deployed** from `main` @ `b4b98fd` (PRs #17 and #18): version `0d226ab7595ddf81`, 43 files. The rollback target is the previous version `8143949f6f1b4cb8`.
+  - Deployed through the Hosting REST API with the `firebase.json` headers, because the admin service account can't run `firebase deploy`.
+  - `firestore.rules` was unchanged, so the rules were not redeployed.
+- **Checked live:**
+  - `curl -I` shows the CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and `Cache-Control: no-cache` on pages and modules, and a one-day cache on images; `/test_reports/` returns 404.
+  - Preview Mode in the browser: the dashboard shows 42.64/41.64 km/L, analytics renders 5 charts with Chart.js under SRI, and fuel history shows 20 entries, with no console errors or CSP violations.
+  - The admin pages were not checked.
+
+### Changes
+
+- **CI (`ci.yml`):**
+  - `cancel-in-progress` now applies only to pull requests, so every commit on `main` gets a complete CI result (two `main` runs had been cancelled);
+  - checkouts use `persist-credentials: false`;
+  - the change-detection job has a 5-minute timeout;
+  - path filters now cover `release-android.yml` (Android), and `.firebaserc` and `deploy-firebase.yml` (rules).
+- **Dependency review:** the new `dependency-review.yml` runs `actions/dependency-review-action` v5.0.1 (pinned by SHA) on every pull request. It fails on high or critical vulnerabilities in runtime dependencies; dev-only tooling is reported but doesn't block.
+- **Release workflow (`release-android.yml`):**
+  - the signers are verified by **fingerprint**: exactly one signer per platform range, the release certificate `91fc…1b5d` for Android 9+ and the legacy `f6c1…4d41` for Android 7–8, plus the lineage. Before, a grep for `CN=Vehiwallet` would have accepted any key with that name;
+  - the tagged commit must be on `main`;
+  - the Gradle cache is disabled, so a signed build never consumes cache entries written by other runs;
+  - checkout doesn't persist credentials.
+- **npm (`firestore_tests`):** `overrides` pin `tar` ^8.1.3 and `@grpc/grpc-js` ^1.14.7. `npm audit` went from 20 findings (6 high) to 14 moderate (0 high). The remaining moderate ones (glob, minimatch, uuid, OpenTelemetry under firebase-tools) need breaking major upgrades; they're dev-only and run against the local emulator only.
+- **`.gitignore`:** adds `*.p12`, `*.pfx`, `*.pass`, service-account JSON anywhere (`*firebase-adminsdk*.json`, `*service-account*.json`), and the local agent files `.claude/settings.local.json`, `.claude/launch.json` and `.claude/worktrees/`. No tracked file matches the new rules.
+- **Docs:**
+  - README: current-release pointer, "Native Android app" heading, and the web entry points now list `firebase_config.js`, `html_utils.js` and `number_utils.js`;
+  - CONTRIBUTING: release notes come from pull request titles; Dependabot's real cadence;
+  - `rules.test.mjs` needs Java 21;
+  - `apk_release/README.md`: the manual checklist is replaced by the post-release checks;
+  - `update_log.md`: corrected the history-rewrite claim (`refs/pull/1`–`10` on GitHub still serve the pre-rewrite commits) and the APK-location note.
+
+### Verification
+
+- **Fingerprint check:** run locally (Git Bash, build-tools 36.1.0) against the published v1.6.0 APK. Both signer ranges and the lineage pass, and swapping the expected fingerprints fails with an error, as intended.
+- **`firestore_tests`:** `npm test` passes 27/27 with the overrides, and `npm ci --dry-run` is consistent with the lock.
+- **Workflows:** the YAML parses. The release workflow can only run on a tag, so its new steps have not run in CI yet. They'll first run on the 1.7.0 tag.
 
 ## 2026-12-06 — Web and Android: P0 parity fixes (M4)
 
@@ -105,7 +145,7 @@ APK binaries are kept in the ignored `apk_release/` workspace using the versione
 
 ### Changes
 
-- **History rewritten** with git-filter-repo to remove the deleted admin key file, the five `v0.0.x` APKs and the two unused audio files from every commit. The current files are unchanged. Repository pack size went from 11.3 MB to 1.9 MB. `main` and the tags `v1.0.0`–`v1.5.0` were force-pushed (each tag checked to still mark its version), and `chore/repo-cleanup` was deleted. Old clones must re-clone or reset. Commits referenced by the closed PR #1 can still be fetched from GitHub; they contain only the dead key.
+- **History rewritten** with git-filter-repo to remove the deleted admin key file, the five `v0.0.x` APKs and the two unused audio files from every commit of the rewritten branches and tags. (Correction, 2026-12-06 audit: GitHub still serves the pre-rewrite commits through the read-only pull request refs `refs/pull/1`–`10`. The key in them was already deleted in Google Cloud.) The current files are unchanged. Repository pack size went from 11.3 MB to 1.9 MB. `main` and the tags `v1.0.0`–`v1.5.0` were force-pushed (each tag checked to still mark its version), and `chore/repo-cleanup` was deleted. Old clones must re-clone or reset. Commits referenced by the closed PR #1 can still be fetched from GitHub; they contain only the dead key.
 - **Repository is public** under MIT. Private vulnerability reporting, Dependabot alerts and security updates, secret scanning and push protection are on. `main` is protected: pull request required, the four CI checks required, no force-push or deletion; admins can bypass.
 - **Signing secrets** `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `ROTATION_OLD_KEYSTORE_BASE64` were added to GitHub Actions.
 - **Firestore rules deployed:** ruleset `c91f0748-f3f5-4c55-ba5b-08eb1d472b9d` replaced `67c9bc85-b25b-497e-bfa3-577499fc72ba`, which is kept for rollback.

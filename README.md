@@ -17,11 +17,11 @@ Both talk to Firebase Auth and Cloud Firestore directly; `firestore.rules` is wh
 - Downloads: [GitHub Releases](https://github.com/pratham-v0827/Vehiwallet/releases) (signed APKs with SHA-256 checksums)
 - Change history: [`update_log.md`](update_log.md); release process: [`RELEASING.md`](RELEASING.md)
 - Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md); security reports: [`SECURITY.md`](SECURITY.md)
-- APK history up to 1.5.0: `apk_release/README.md` (binaries are not in git)
+- Current release and APK history: `apk_release/README.md` (binaries are on GitHub Releases, not in git)
 
 ## Product capabilities
 
-### Native Android 1.5.0
+### Native Android app
 
 The native Compose app covers fuel, service and other-expense tracking with insights, receipts and an account hub, built on a shared design system (`core/designsystem`). Version 1.5.0 makes station lookup reliable, adds type-ahead and a map picker, fills the station address into separate fields, and redesigns every screen. Navigation has five tabs: Home, Fuel, Expenses (Service and Other), Insights and Profile.
 
@@ -69,7 +69,10 @@ Important entry points:
 - `web_app/analytics.html` and `web_app/analytics.js` — analytics
 - `web_app/settings.html` and `web_app/settings.js` — preferences
 - `web_app/admin.html` and `web_app/admin*.{html,js}` — administration
-- `web_app/firebase_client.js` — Firebase client configuration
+- `web_app/firebase_config.js` — Firebase project settings, admin UID and the public Preview account (the only place they live)
+- `web_app/firebase_client.js` — Firebase app, Auth and Firestore instances
+- `web_app/html_utils.js` — `escapeHtml` for any data placed in HTML
+- `web_app/number_utils.js` — treats missing numbers as missing, not 0
 - `web_app/session_utils.js` — shared session, shell, formatting, and feedback helpers
 - `web_app/styles.css` — shared visual system and responsive styling
 
