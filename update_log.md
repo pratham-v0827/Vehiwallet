@@ -4,6 +4,20 @@ This file records committed and pushed changes. Update it before every commit or
 
 From 1.6.0 on, APKs are built and signed by CI and published on GitHub Releases (see `RELEASING.md`); earlier APKs were kept in the ignored `apk_release/` workspace as `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — CI: CodeQL advanced setup with Kotlin coverage (M4)
+
+### Changes
+
+- **New `codeql.yml`** (advanced setup) analyses GitHub Actions, JavaScript/TypeScript, Python and **Java/Kotlin** on pull requests to `main`, pushes to `main` and weekly.
+  - Kotlin uses `build-mode: manual`: Temurin 17 and `./gradlew clean :nativeapp:assembleDebug` in `mobile_android_app/android`, traced by CodeQL. The build skips the Gradle build cache and incremental Kotlin, and compiles Kotlin in-process, so every source is compiled while CodeQL watches.
+  - The other three languages use `build-mode: none`, as default setup did.
+  - Actions are pinned by SHA (`github/codeql-action` v4.39.5); the job has `actions: read`, `contents: read`, `security-events: write`, a 45-minute timeout, and checkout doesn't persist credentials.
+- **Needs the maintainer (not done):** CodeQL **default setup** must be switched off in the repository settings before this workflow can upload. While default setup is on, GitHub rejects analyses from an advanced workflow.
+
+### Verification
+
+- Pending: the first run on the pull request.
+
 ## 2026-12-06 — Web deploy; CI, release and dependency hardening (M4)
 
 ### Deploy
