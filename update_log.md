@@ -13,7 +13,8 @@ APK binaries are kept in the ignored `apk_release/` workspace using the versione
 - **Signing secrets** `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `ROTATION_OLD_KEYSTORE_BASE64` were added to GitHub Actions.
 - **Firestore rules deployed:** ruleset `c91f0748-f3f5-4c55-ba5b-08eb1d472b9d` replaced `67c9bc85-b25b-497e-bfa3-577499fc72ba`, which is kept for rollback.
 - **Web app deployed** to https://fueltrackerapp-39888.web.app for the first time: Hosting version `8143949f6f1b4cb8`, 41 files, `test_reports/` excluded. The admin key lacks `firebase.projects.get`, so the Firebase CLI could not run; both deploys used the Rules and Hosting REST APIs. The CI deploy workflow stays inactive until a `FIREBASE_DEPLOY_SERVICE_ACCOUNT` secret is added.
-- **QA tester accounts unchanged.** The 16 QA accounts were briefly disabled, then re-enabled on request; their passwords and data are untouched. Note: they share the public Preview Mode password.
+- **QA tester accounts made private.** The 16 QA accounts were briefly disabled, then re-enabled on request. They had shared the public Preview Mode password (or a variant), so they were given a new random private password; their data is unchanged. The password lives only in the git-ignored `qa_tools/credentials_local/qa_password.txt`. The QA scripts read it from there, and the local registries were updated. The Preview account keeps its public password.
+- **Agent guidelines:** `AGENTS.md` sets the security, approval, testing and audit rules for AI agents and automated testers; `CLAUDE.md` loads it for Claude Code.
 - **APK 1.6.0 released** from tag `v1.6.0` by `release-android.yml` (see `apk_release/README.md`).
 
 ### Verification and delivery
@@ -22,7 +23,8 @@ APK binaries are kept in the ignored `apk_release/` workspace using the versione
 - Live rules: the deployed ruleset source equals `firestore.rules` byte for byte; the emulator suite passed 27/27 before deploying.
 - Live site: the sign-in page loads with no console errors; Preview Mode signs in and the dashboard loads its data under the new rules; `/test_reports/…` returns 404.
 - Release: the checksum matches `SHA256SUMS.txt`; `gh attestation verify` confirms the APK was built by `release-android.yml` at `v1.6.0` (`209987f`); signers are the Android Debug key for API 24–27 and `CN=Vehiwallet` for API 28+; not debuggable; 1.6.0 / 10600. On an API 36.1 emulator, the released 1.5.0 upgraded in place to the published APK and launched with 0 crashes.
-- Not verified: a QA-account sign-in on the live backend (reading the QA password was blocked by a permission rule on this machine), physical devices, and the CI deploy workflow.
+- QA password change: Firebase Auth recorded a password change (session reset) for all 16 QA accounts, and all are enabled. The 4 updated QA scripts parse or compile, no file in `qa_tools/` keeps the old value except the Preview account's entries, and `qa_password.txt` is git-ignored.
+- Not verified: a QA-account sign-in with the new password on the live backend (an agent may not read that password; the maintainer checks it), physical devices, and the CI deploy workflow.
 
 ## 2026-12-06 — Open-source readiness: native-only Android, CI, release signing
 
