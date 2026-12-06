@@ -1,6 +1,8 @@
 ﻿import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, money, requireUser } from "./session_utils.js";
+import { escapeHtml } from "./html_utils.js";
+import { averageOf, finiteOrNull } from "./number_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -62,14 +64,16 @@ function inSelectedPeriod(entry, period) {
 
 function formatActivity(item) {
   if (item.type === "fuel") {
-    const meter = item.data.meter_level ? ` | Meter ${item.data.meter_level}` : "";
-    const mileage = Number.isFinite(Number(item.data.mileage_value)) ? ` | ${Number(item.data.mileage_value).toFixed(2)} km/L` : " | NA";
+    const meterLevel = finiteOrNull(item.data.meter_level);
+    const meter = meterLevel !== null ? ` | Meter ${meterLevel}` : "";
+    const mileageValue = finiteOrNull(item.data.mileage_value);
+    const mileage = mileageValue !== null ? ` | ${mileageValue.toFixed(2)} km/L` : " | NA";
     return `Fuel | ${money(item.data.fuel_total_cost)}${meter}${mileage}`;
   }
   if (item.type === "service") {
-    return `Service | ${money(item.data.amount)} | ${item.data.station_name || "Station"}`;
+    return `Service | ${money(item.data.amount)} | ${escapeHtml(item.data.station_name || "Station")}`;
   }
-  return `Other | ${money(item.data.amount)} | ${item.data.category_name || "Charge"}`;
+  return `Other | ${money(item.data.amount)} | ${escapeHtml(item.data.category_name || "Charge")}`;
 }
 
 function render() {
@@ -83,25 +87,25 @@ function render() {
   const otherTotal = other.reduce((s, x) => s + Number(x.amount || 0), 0);
   const total = fuelTotal + serviceTotal + otherTotal;
 
-  const mileageRows = fuel
-    .map((x) => Number(x.mileage_value))
-    .filter((x) => Number.isFinite(x));
+  // A fill-up without a computed mileage (partial fill, first fill, missing odometer) has
+  // mileage_value null: it is "not available", not 0 km/L.
+  const averageMileage = averageOf(fuel.map((x) => x.mileage_value));
 
   const sortedFuel = [...fuel].sort((a, b) => toMillis(b) - toMillis(a));
-  const latestMileageRow = sortedFuel.find((x) => Number.isFinite(Number(x.mileage_value)));
+  const latestMileageRow = sortedFuel.find((x) => finiteOrNull(x.mileage_value) !== null);
 
   sumFuel.textContent = money(fuelTotal);
   sumService.textContent = money(serviceTotal);
   sumOther.textContent = money(otherTotal);
   sumTotal.textContent = money(total);
-  sumMileageLatest.textContent = latestMileageRow ? `${Number(latestMileageRow.mileage_value).toFixed(2)} km/L` : "NA";
-  sumMileageAvg.textContent = mileageRows.length ? `${(mileageRows.reduce((a, b) => a + b, 0) / mileageRows.length).toFixed(2)} km/L` : "NA";
+  sumMileageLatest.textContent = latestMileageRow ? `${finiteOrNull(latestMileageRow.mileage_value).toFixed(2)} km/L` : "NA";
+  sumMileageAvg.textContent = averageMileage !== null ? `${averageMileage.toFixed(2)} km/L` : "NA";
 
   countFuel.textContent = String(fuel.length);
   countService.textContent = String(service.length);
   countOther.textContent = String(other.length);
-  const latestMeter = sortedFuel.find((x) => Number.isFinite(Number(x.meter_level)));
-  lastMeter.textContent = latestMeter ? String(Number(latestMeter.meter_level)) : "NA";
+  const latestMeter = sortedFuel.find((x) => finiteOrNull(x.meter_level) !== null);
+  lastMeter.textContent = latestMeter ? String(finiteOrNull(latestMeter.meter_level)) : "NA";
 
   const limit = clampFillupsLimit(uiFillupsDisplayLimit);
   if (recentActivityNote) {
@@ -148,7 +152,7 @@ function renderTrendBars(container, points, formatter) {
     const row = document.createElement("div");
     row.className = "trend-row";
     row.innerHTML = `
-      <span>${point.label}</span>
+      <span>${escapeHtml(point.label)}</span>
       <div class="trend-bar-wrap"><div class="trend-bar" style="width:${Math.max(6, (point.value / max) * 100)}%"></div></div>
       <strong>${formatter(point.value)}</strong>
     `;
@@ -182,8 +186,9 @@ function renderDashboardTrends(fuelLogs, serviceLogs, otherLogs) {
     if (!monthBuckets.has(key)) return;
     const bucket = monthBuckets.get(key);
     bucket.expense += Number(row.fuel_total_cost || 0);
-    if (Number.isFinite(Number(row.mileage_value))) {
-      bucket.mileageTotal += Number(row.mileage_value);
+    const mileage = finiteOrNull(row.mileage_value);
+    if (mileage !== null) {
+      bucket.mileageTotal += mileage;
       bucket.mileageCount += 1;
     }
   });

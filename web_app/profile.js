@@ -15,7 +15,12 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-import { firebaseConfig } from "./firebase_config.js";
+import { firebaseConfig, PREVIEW_EMAIL } from "./firebase_config.js";
+
+// Same rule as session_utils.isPreviewProfile and firestore.rules (flag or the preview email).
+const isPreviewAccount = (profile, user) =>
+  profile?.preview_mode === true ||
+  [profile?.email, user?.email].some((email) => String(email || "").toLowerCase() === String(PREVIEW_EMAIL).toLowerCase());
 
 const app = initializeApp(firebaseConfig);
 const auth = initializeAuth(app, {
@@ -70,6 +75,10 @@ const loadProfile = async () => {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
+  if (isPreviewAccount(currentProfile, currentUser)) {
+    alert("Not available in preview mode. Please login/register.");
+    return;
+  }
   const data = Object.fromEntries(new FormData(form).entries());
   await setDoc(doc(db, "users", currentUser.uid), {
     ...currentProfile,

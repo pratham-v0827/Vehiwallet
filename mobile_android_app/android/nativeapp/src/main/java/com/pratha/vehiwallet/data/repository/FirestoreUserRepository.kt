@@ -139,16 +139,18 @@ class FirestoreUserRepository @Inject constructor(
             fuelGaugeTrigger = getIntSafely("fuel_gauge_trigger") ?: 1,
             gaugeTriggerEnabled = getBoolean("gauge_trigger_enabled") != false,
             status = getString("status") ?: "active",
-            previewMode = getBoolean("preview_mode") == true
+            previewMode = isPreviewAccount(get("preview_mode"), getString("email"))
         )
     }
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.getIntSafely(field: String): Int? {
-        val value = get(field) ?: return null
-        return when (value) {
-            is Number -> value.toInt()
-            is String -> value.toIntOrNull()
-            else -> null
-        }
-    }
+    private fun com.google.firebase.firestore.DocumentSnapshot.getIntSafely(field: String): Int? = firestoreInt(get(field))
 }
+
+/**
+ * Preview Mode is the shared demo account. Match the web client and firestore.rules, which
+ * identify it by its email: the `preview_mode` flag alone is not enough, because a profile
+ * saved without it would otherwise show write actions that the rules then reject.
+ */
+internal fun isPreviewAccount(previewFlag: Any?, email: String?, previewEmail: String = AppConstants.PREVIEW_EMAIL): Boolean =
+    previewFlag == true ||
+        (previewEmail.isNotBlank() && email?.trim()?.equals(previewEmail.trim(), ignoreCase = true) == true)

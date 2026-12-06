@@ -40,14 +40,74 @@ APK binaries are kept in the ignored `apk_release/` workspace using the versione
 - In-place upgrade with the same key: a debug build of the previous toolchain (AGP 8.13, kapt) was replaced by this build with `adb install -r`. The app launched with no crash, and the stored DataStore value (`remember_me = true`) was read back.
 - **Not verified:**
   - a release-signed 1.6.1 installed over the published v1.6.0, which needs the release keystore (signing happens outside Gradle and is unchanged);
-  - CI;
   - physical devices;
   - the Google Maps path (no API key);
-  - Preview sign-in on debug-signed builds, which fails with "API key not valid" before and after this change.
+  - any Firebase sign-in. The Android Firebase API key in `nativeapp/build.gradle` is rejected by Google ("API key not valid"), so sign-in fails on this build, on debug builds, and on the published v1.6.0 release APK alike. A read-only Identity Toolkit request with that key fails the same way, while the web app's key succeeds. This is a live backend configuration problem that predates this change; it needs a valid Android key from the Google Cloud console.
+- CI: the Android check passed on PR #19.
 - **Remaining compiler deprecations:**
   - new with Compose 1.13: `VisualTransformation` text fields in the sign-in screen;
   - existing before: `Locale(String, String)`, `fetchSignInMethodsForEmail`, maps `rememberMarkerState`.
   - `ReportExporter`'s data-class `copy()` visibility warning becomes an error in Kotlin language version 2.5.
+
+## 2026-12-06 — Web and Android: P0 parity fixes (M4)
+
+### Changes and root causes
+
+- **Web: missing mileage no longer shows as 0 km/L.**
+  - `Number(null)` is 0, so fill-ups without a computed mileage showed "0.00 km/L" and dragged the dashboard average down: the Preview data showed latest 0.00 and average 10.02 km/L, where it should be 42.64 and 41.64.
+  - A new pure `web_app/number_utils.js` (`finiteOrNull`, `averageOf`) is used by the dashboard summary, the recent-activity rows, the monthly trend and the fuel-history mileage, odometer and volume. A missing value now shows "NA" or "—", and a real level 0 is no longer hidden.
+- **Web: editing a fuel log keeps its own `mileage_method`.** An edit used to overwrite it with the current setting. That matches Android (`FuelLogFormPolicy`). New entries still take the setting.
+- **Web: Preview Mode guards.**
+  - Settings and profile now detect Preview by its flag **or** email, the same rule as `session_utils.isPreviewProfile` and `firestore.rules`, and refuse to save with a message. Before, the writes failed silently against the rules.
+  - Fuel-log delete is also blocked in Preview.
+- **Android: password reset no longer pre-checks the account.**
+  - `fetchSignInMethodsForEmail` is disabled when Firebase email-enumeration protection is on, which would make every reset say "Account not found". The check and `AuthRepository.isRegisteredEmail` are removed.
+  - Both clients now show the same neutral confirmation ("If an account exists for this email…"), and the web no longer reveals whether an email is registered.
+- **Android: Preview detection** uses the flag **or** the preview email (`isPreviewAccount`), matching the web and the rules.
+- **Android: one legacy document can't break Home any more.**
+  - Service and other-charge parsing used `getDouble`/`getTimestamp`, which throw on a string amount or a text date and failed the whole load.
+  - The tolerant readers from the fuel repository moved into a shared `FirestoreValues.kt` (`firestoreDouble`, `firestoreInt`, `firestoreString`, `firestoreMillis`), and expenses now use them, falling back to `createdAt` when `date` is unreadable.
+- **Not in this change (needs a decision, audit §10):**
+  - the gauge-level range (web 0–12, Android 0–8);
+  - the canonical mileage and cost-per-km definitions (milestone M5).
+
+### Verification
+
+- **Web:**
+  - `node --test tests/web/*.test.mjs`: 10/10 pass, including the new `number_utils` tests with audit vector G4. `node --check` passes for every module.
+  - Browser (Preview Mode, local server with the Hosting headers): the dashboard shows latest 42.64 and average 41.64 km/L, and rows without mileage show "NA" (0 rows show "0.00 km/L"). Fuel delete, settings save and profile save each show the preview message, and the delete never reached the confirm dialog.
+  - The web password-reset message was not exercised: it would send a real email.
+- **Android:**
+  - `testDebugUnitTest`: 115/115 pass (10 classes; was 109). The new `FirestoreValuesTest` covers legacy types, the `createdAt` fallback, ownerless documents and preview matching.
+  - `lintDebug`: 0 errors, 36 warnings (unchanged).
+  - Not done: instrumented tests, and running the reset flow on a device.
+
+## 2026-12-06 — Web: fix stored XSS and add Hosting security headers (M4)
+
+### Changes and root causes
+
+- **Stored XSS fixed.** Several web pages built HTML with `innerHTML` and inserted Firestore values without escaping. Those values include station names, notes, categories, names, emails, device labels and feedback text. A user could save a value such as `<img onerror=…>` that ran in their own browser and, through the feedback and device tables, in the admin's browser.
+  - A new `web_app/html_utils.js` exports `escapeHtml`. Every interpolated data value now goes through it in `service.js`, `other_charges.js`, `dashboard.js`, `analytics.js`, `fuel.js` (its local `safe()` now wraps `escapeHtml`) and the admin pages: `admin_app_analytics.js`, `admin_data.js`, `admin_server.js`, `admin_users.js` and `admin_user_analytics.js`.
+  - Broken "�" placeholders in the admin tables were replaced with "—".
+- **Hosting security headers** in `firebase.json`:
+  - a Content-Security-Policy with no inline or eval scripts, allowing only the app's own origin, gstatic (Firebase SDK), jsDelivr (Chart.js), Google Fonts, the Firebase APIs and the OpenStreetMap/Overpass lookups;
+  - `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and a `Permissions-Policy` that allows only geolocation;
+  - `Cache-Control: no-cache` for pages and modules, so a deploy never mixes old and new modules (images are cached for a day).
+- **Chart.js** now loads the published `dist/chart.umd.js` with an SRI `integrity` hash (sha384, checked against jsDelivr's published sha256). The previous `.min.js` URL was minified on the fly by jsDelivr, so it had no stable hash.
+- **CI (web job):** runs the new `tests/web` unit tests, and fails if the CSP or core headers are missing, if `script-src` allows `unsafe-inline`/`unsafe-eval`, or if a CDN script lacks an integrity hash. The web path filter now includes `tests/web/**` and `firebase.json`. `firebase.json` also gains a Hosting emulator port (5050).
+- **Android:** not affected. It renders with Compose, not HTML, so no matching change is needed there.
+
+### Verification
+
+- `node --test tests/web/*.test.mjs`: 6/6 pass. `node --check` passes for every `web_app/*.js`. The new CI header and SRI checks pass locally (Git Bash).
+- `firestore_tests` `npm test`: 27/27 pass (`firebase.json` changed).
+- Browser check against a local server that applies the `firebase.json` headers:
+  - Preview Mode sign-in, the dashboard, fuel history (20 entries, 7 station options), service, other charges, settings, profile and analytics (5 charts, `Chart` loaded under SRI) all render with **no CSP violations**;
+  - injecting an inline `<script>` and an `onerror` handler was blocked by the CSP.
+- Not verified:
+  - **Hosting emulator:** on Windows, the firebase-tools 15.38.1 emulator does not apply custom headers, because `glob-slasher` turns `/` into `\` before matching. The headers were therefore exercised with the local stand-in server, and should be checked with `curl -I` after the next deploy.
+  - **Admin pages:** these need the admin account, which wasn't used.
+  - **Station lookup:** needs browser geolocation, so it was not exercised.
 
 ## 2026-12-06 — Firebase BoM 35, Play services location 21.4, maps-compose 8.2
 

@@ -11,6 +11,7 @@
   toMillis,
   userName
 } from "./admin_common.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindAdminLayout("app");
 const status = createStatus("app-analytics-status");
@@ -100,12 +101,12 @@ const applyFilters = () => {
     .forEach((u) => {
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>${userName(u)}</td>
-        <td>${u.email || ""}</td>
-        <td>${formatDateTime(u.app_last_active_at)}</td>
-        <td>${(u.app_last_active_source || "unknown").toUpperCase()}</td>
-        <td>${u.app_last_location_label || "Unknown"}</td>
-        <td>${u.app_device_summary || u.app_device_model || u.app_user_agent || "Unknown device"}</td>
+        <td>${escapeHtml(userName(u))}</td>
+        <td>${escapeHtml(u.email || "")}</td>
+        <td>${escapeHtml(formatDateTime(u.app_last_active_at))}</td>
+        <td>${escapeHtml(String(u.app_last_active_source || "unknown").toUpperCase())}</td>
+        <td>${escapeHtml(u.app_last_location_label || "Unknown")}</td>
+        <td>${escapeHtml(u.app_device_summary || u.app_device_model || u.app_user_agent || "Unknown device")}</td>
       `;
       deviceTableBody.appendChild(tr);
     });
@@ -115,10 +116,10 @@ const applyFilters = () => {
   } else {
     issueLog.innerHTML = issueRows.map((row) => `
       <div class="admin-log-item">
-        <div><strong>${row.type.toUpperCase()}</strong> | ${row.ts_text}</div>
-        <div>${row.user} (${row.email})</div>
-        <div>${row.message || "No message"}</div>
-        <div style="color:#667085;">${row.page || ""}</div>
+        <div><strong>${escapeHtml(String(row.type || "").toUpperCase())}</strong> | ${escapeHtml(row.ts_text)}</div>
+        <div>${escapeHtml(row.user)} (${escapeHtml(row.email)})</div>
+        <div>${escapeHtml(row.message || "No message")}</div>
+        <div style="color:#667085;">${escapeHtml(row.page || "")}</div>
       </div>
     `).join("");
   }
@@ -130,7 +131,7 @@ const load = async () => {
 
   userEl.innerHTML = `<option value="all">All users</option>${users
     .sort((a, b) => userName(a).localeCompare(userName(b)))
-    .map((u) => `<option value="${u.id}">${userName(u)} (${u.email || ""})</option>`)
+    .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(userName(u))} (${escapeHtml(u.email || "")})</option>`)
     .join("")}`;
 
   applyFilters();

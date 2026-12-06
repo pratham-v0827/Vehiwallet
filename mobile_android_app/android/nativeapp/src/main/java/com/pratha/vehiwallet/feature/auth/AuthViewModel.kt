@@ -199,17 +199,19 @@ class AuthViewModel @Inject constructor(
     private fun resetPassword(email: String) {
         viewModelScope.launch {
             updateState { it.copy(isLoading = true, message = null, isError = false) }
+            // No "does this account exist?" pre-check: fetchSignInMethodsForEmail is disabled when
+            // Firebase email-enumeration protection is on, which made every reset fail with
+            // "Account not found". Firebase sends the email only if the account exists, so the
+            // confirmation is deliberately neutral (matching the web client).
             runCatching {
-                val exists = authRepository.isRegisteredEmail(email)
-                if (!exists) {
-                    error("Account not found. Please register first.")
-                }
                 authRepository.sendPasswordReset(email)
+            }.recoverCatching { err ->
+                if (!err.isUnknownAccount()) throw err
             }.onSuccess {
                 updateState {
                     it.copy(
                         isLoading = false,
-                        message = "Reset link sent to your email. Check your inbox.",
+                        message = PASSWORD_RESET_SENT_MESSAGE,
                         isError = false,
                         mode = AuthMode.LOGIN
                     )
@@ -238,3 +240,11 @@ class AuthViewModel @Inject constructor(
         _uiState.value = transform(_uiState.value)
     }
 }
+
+internal const val PASSWORD_RESET_SENT_MESSAGE =
+    "If an account exists for this email, a reset link is on its way. Check your inbox and spam folder."
+
+/** Firebase reports an unknown email only when email-enumeration protection is off. */
+internal fun Throwable.isUnknownAccount(): Boolean =
+    (this is com.google.firebase.auth.FirebaseAuthInvalidUserException && errorCode == "ERROR_USER_NOT_FOUND") ||
+        message.orEmpty().contains("no user record", ignoreCase = true)

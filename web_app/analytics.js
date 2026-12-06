@@ -1,6 +1,7 @@
 ﻿import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, money, requireUser } from "./session_utils.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -329,7 +330,7 @@ function renderAlerts(model) {
     const row = document.createElement("div");
     row.className = "entry";
     row.innerHTML = `
-      <h3>${x.label}</h3>
+      <h3>${escapeHtml(x.label)}</h3>
       <div class="entry-grid">
         <span><strong>Spend</strong> ${money(x.value)}</span>
         <span><strong>Alert</strong> Above expected monthly average</span>

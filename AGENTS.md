@@ -41,6 +41,10 @@ The web app and the Android app are separate clients on one Firebase backend. Ke
    - Every rules change needs allow and deny scenarios in `firestore_tests/rules.test.mjs`, and `npm test` must pass.
    - Client-side checks (preview mode, admin pages, "restricted" status) are UX only, not security.
 6. **If you find an exposed secret:** stop, report only its location (file and commit) to the maintainer, and don't print the value. The fix is to rotate it first, then remove it from history with the maintainer's approval.
+7. **Never put unescaped data into HTML in the web app.**
+   - Every Firestore, user or third-party value placed inside an `innerHTML` template must go through `escapeHtml` from `web_app/html_utils.js`. Prefer `textContent` when no markup is needed.
+   - Don't add inline `<script>` blocks, inline event handlers (`onclick=…`) or `eval`: the Hosting CSP in `firebase.json` blocks them.
+   - A new third-party origin must be added to the CSP. A new CDN script needs a `sha384` `integrity` hash and `crossorigin="anonymous"`.
 
 ## 3. Actions that need the maintainer's explicit approval
 
