@@ -105,7 +105,7 @@ Mileage is derived from ordered fuel history according to the user’s configure
 
 ## Quick start
 
-Requirements: Git; Python 3 or any static file server (web); JDK 17+ and the Android SDK (Android); Node.js 22 and Java 21 (only for the Firestore rules tests).
+Requirements: Git; Python 3 or any static file server (web); JDK 17+ and the Android SDK (Android); Node.js 24 and Java 21 (only for the Firestore rules tests).
 
 ```powershell
 git clone https://github.com/pratham-v0827/Vehiwallet.git
