@@ -14,16 +14,6 @@ updates:
         patterns: ['org.jetbrains.kotlin*', 'org.jetbrains.kotlinx:kotlinx-coroutines*']
       hilt:
         patterns: ['com.google.dagger*']
-    ignore:
-      # Hilt 2.59+ requires Android Gradle Plugin 9; lift this once the project moves to AGP 9.
-      - dependency-name: 'com.google.dagger*'
-        versions: ['>= 2.59']
-      # Kotlin 2.4+ metadata is not readable by the current kapt processors (Hilt 2.58, Room 2.6).
-      - dependency-name: 'org.jetbrains.kotlin*'
-        versions: ['>= 2.4']
-      # maps-compose 8.3+ requires compileSdk 37 / AGP 9.
-      - dependency-name: 'com.google.maps.android:maps-compose'
-        versions: ['>= 8.3']
 
   - package-ecosystem: npm
     directory: /firestore_tests
