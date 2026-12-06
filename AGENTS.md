@@ -27,7 +27,7 @@ The web app and the Android app are separate clients on one Firebase backend. Ke
 
    Firebase **web config** values (API key, project ID) are public identifiers and may stay in `firebase_config.js` and `nativeapp/build.gradle`.
 2. **Where secrets live (outside git):**
-   - the release keystore and its password: the maintainer's private folder, and GitHub Actions secrets (`RELEASE_KEYSTORE_*`, `ROTATION_OLD_KEYSTORE_BASE64`);
+   - the release keystore and its password: the maintainer's private folder, and the GitHub Actions `release` environment secrets (`RELEASE_KEYSTORE_*`, `ROTATION_OLD_KEYSTORE_BASE64`);
    - the Firebase admin key: a path in `GOOGLE_APPLICATION_CREDENTIALS`;
    - QA credentials: `qa_tools/credentials_local/` (git-ignored).
 
