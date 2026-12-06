@@ -30,16 +30,16 @@
 ## Test Users Registry
 | Name | Email | Password | Purpose |
 |---|---|---|---|
-| uiux_settings_user | vehiwallet.qa.uiux.20260215103616@example.com | Dummy@12345 | UI/UX settings persistence validation |
-| mileage_full_tank_user | vehiwallet.qa.fulltank.20260215103616@example.com | Dummy@12345 | Mileage logic validation - full tank |
-| mileage_gauge_user | vehiwallet.qa.gauge.20260215103616@example.com | Dummy@12345 | Mileage logic validation - fuel gauge trigger |
-| history_limit_50_user | vehiwallet.qa.history50.20260215103616@example.com | Dummy@12345 | Fuel history visibility limit with 50 entries |
-| history_limit_10_user | vehiwallet.qa.history10.20260215103616@example.com | Dummy@12345 | Fuel history visibility limit with 10 entries |
-| analytics_validation_user | vehiwallet.qa.analytics.20260215105007@example.com | Dummy@12345 | High-volume analytics validation over 3 years |
-| master_qa_user | vehiwallet.qa.master@example.com | Dummy@12345 | Single account for complete manual + regression QA |
-| qa_admin_ops_user | vehiwallet.qa.adminops@example.com | Dummy@12345 | Admin-adjacent operational scenarios (user-side only checks) |
-| qa_restricted_user | vehiwallet.qa.restricted@example.com | Dummy@12345 | Restricted-access path validation user |
-| qa_perf_stress_user | vehiwallet.qa.perfstress@example.com | Dummy@12345 | Large-volume performance and analytics stress user |
+| uiux_settings_user | vehiwallet.qa.uiux.20260215103616@example.com | <redacted> | UI/UX settings persistence validation |
+| mileage_full_tank_user | vehiwallet.qa.fulltank.20260215103616@example.com | <redacted> | Mileage logic validation - full tank |
+| mileage_gauge_user | vehiwallet.qa.gauge.20260215103616@example.com | <redacted> | Mileage logic validation - fuel gauge trigger |
+| history_limit_50_user | vehiwallet.qa.history50.20260215103616@example.com | <redacted> | Fuel history visibility limit with 50 entries |
+| history_limit_10_user | vehiwallet.qa.history10.20260215103616@example.com | <redacted> | Fuel history visibility limit with 10 entries |
+| analytics_validation_user | vehiwallet.qa.analytics.20260215105007@example.com | <redacted> | High-volume analytics validation over 3 years |
+| master_qa_user | vehiwallet.qa.master@example.com | <redacted> | Single account for complete manual + regression QA |
+| qa_admin_ops_user | vehiwallet.qa.adminops@example.com | <redacted> | Admin-adjacent operational scenarios (user-side only checks) |
+| qa_restricted_user | vehiwallet.qa.restricted@example.com | <redacted> | Restricted-access path validation user |
+| qa_perf_stress_user | vehiwallet.qa.perfstress@example.com | <redacted> | Large-volume performance and analytics stress user |
 
 ## Notes
 - Reports include expected vs got tables in every detailed check file.

@@ -1,4 +1,4 @@
-﻿# Analytics Enhancement Test Report
+# Analytics Enhancement Test Report
 
 Date (UTC): 2026-02-15
 Module: `web_app/analytics.html` + `web_app/analytics.js`
@@ -40,7 +40,7 @@ Module: `web_app/analytics.html` + `web_app/analytics.js`
 
 ## 2. Dedicated Analytics Test User
 - Email: `vehiwallet.qa.analytics.20260215105007@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `kf5641tWUCQDdlwaGpqJYCuFDan1`
 
 Stored in registry:
