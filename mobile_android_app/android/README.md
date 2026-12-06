@@ -6,7 +6,7 @@ It talks to Firebase directly and does not embed the web app. No Node.js is need
 ## Prerequisites
 
 - JDK 17 or newer
-- Android SDK (Android Studio, or the command-line tools) with platform 36
+- Android SDK (Android Studio, or the command-line tools) with platform 37.2 (Android Gradle Plugin 9.5 downloads it if the SDK licences are accepted)
 
 If Gradle can't find the SDK, create `local.properties` here (it is git-ignored):
 

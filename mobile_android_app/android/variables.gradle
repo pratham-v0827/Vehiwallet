@@ -1,5 +1,9 @@
 ext {
     minSdkVersion = 24
-    compileSdkVersion = 36
+    compileSdkVersion = 37
+    // Compose 1.13+ needs the 37.1+ platform; 37.2 is the latest stable minor release.
+    compileSdkMinorVersion = 2
+    // Google Play requires API 36 for new apps and updates from 31 Aug 2026. Raise to 37 only after
+    // testing the Android 17 behavior changes (see developer.android.com/about/versions/17).
     targetSdkVersion = 36
 }
