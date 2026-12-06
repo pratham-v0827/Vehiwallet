@@ -1,13 +1,23 @@
 # Vehiwallet
 
-Vehiwallet is a vehicle expense tracker for recording fuel, service, and other vehicle costs. It provides a Firebase-backed web application and an Android application built from the same web surface with an additional native Jetpack Compose experience.
+[![CI](https://github.com/pratham-v0827/Vehiwallet/actions/workflows/ci.yml/badge.svg)](https://github.com/pratham-v0827/Vehiwallet/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Vehiwallet is an open-source vehicle expense tracker for recording fuel, service and other vehicle costs. It has two separate clients on one Firebase backend:
+
+- **Web app** (`web_app/`): plain HTML and JavaScript modules, no build step.
+- **Android app** (`mobile_android_app/android/nativeapp/`): native Kotlin + Jetpack Compose.
+
+Both talk to Firebase Auth and Cloud Firestore directly; `firestore.rules` is what keeps each user's data private.
 
 ## Repository
 
 - GitHub: https://github.com/pratham-v0827/Vehiwallet
-- Default branch: `main`
-- Change history: [`update_log.md`](update_log.md)
-- APK release workspace: `apk_release/` (APK binaries ignored; release README tracked)
+- Default branch: `main` (changes land through pull requests)
+- Downloads: [GitHub Releases](https://github.com/pratham-v0827/Vehiwallet/releases) (signed APKs with SHA-256 checksums)
+- Change history: [`update_log.md`](update_log.md); release process: [`RELEASING.md`](RELEASING.md)
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md); security reports: [`SECURITY.md`](SECURITY.md)
+- APK history up to 1.5.0: `apk_release/README.md` (binaries are not in git)
 
 ## Product capabilities
 
@@ -65,10 +75,11 @@ Important entry points:
 
 ### Android
 
-`mobile_android_app/` contains the Capacitor wrapper and the native Android application.
+`mobile_android_app/android/` is a Gradle project with a single module, the native app (no Capacitor, WebView or Node.js).
 
-- Capacitor wrapper: `mobile_android_app/android/app/`
 - Native application: `mobile_android_app/android/nativeapp/`
+- Build settings and Firebase configuration: `mobile_android_app/android/nativeapp/build.gradle`
+- Release signing lineage (public certificates only): `mobile_android_app/android/signing/`
 - Native navigation/screens: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/navigation/`
 - Native state and operations: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/feature/`
 - Domain models and fuel rules: `mobile_android_app/android/nativeapp/src/main/java/com/pratha/vehiwallet/domain/`
@@ -92,106 +103,84 @@ Fuel records may contain legacy or nullable values. New code must render missing
 
 Mileage is derived from ordered fuel history according to the user’s configured method. When a fuel record is added, edited, or deleted, dependent mileage values are recalculated and persisted where supported.
 
-## Local setup
+## Quick start
 
-### Requirements
-
-- Git
-- Node.js LTS and npm
-- JDK 17
-- Android SDK/Android Studio for Android builds
-- A configured Firebase project for authenticated data access
-
-Clone the repository and enter it:
+Requirements: Git; Python 3 or any static file server (web); JDK 17+ and the Android SDK (Android); Node.js 22 and Java 21 (only for the Firestore rules tests).
 
 ```powershell
 git clone https://github.com/pratham-v0827/Vehiwallet.git
 cd Vehiwallet
 ```
 
-The web app is static. Serve `web_app/` with a local web server; do not open Firebase module pages directly from `file://` URLs. For example, use VS Code Live Server or another static server.
-
-Install Capacitor dependencies:
+**Web app.** It is static, with no build step. Serve `web_app/` over HTTP from `localhost` (Firebase Auth only accepts sign-ins from authorized domains, and `file://` URLs don't work):
 
 ```powershell
-cd mobile_android_app
-npm install
+python -m http.server 5500 --directory web_app
 ```
 
-Firebase client settings and Firestore rules must be configured for the target environment. Never commit private service-account credentials, signing keys, or local configuration files.
+Then open http://localhost:5500/. The **Preview Mode** button signs in to a shared, read-only demo account.
 
-## Android build
-
-From `mobile_android_app/`:
+**Android app.** From `mobile_android_app/android/` (see its [README](mobile_android_app/android/README.md)):
 
 ```powershell
-npx cap copy android
-cd android
-.\gradlew.bat :nativeapp:testDebugUnitTest
-.\gradlew.bat :nativeapp:assembleDebug
-```
-
-The native debug APK is produced at:
-
-```text
-mobile_android_app/android/nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
-```
-
-Versioned release copies are kept locally in `apk_release/` using the format `vehiwallet_apk_<version>.apk`, for example `vehiwallet_apk_1.0.0.apk`. APK binaries are intentionally ignored by Git; the release notes and version history remain tracked in `apk_release/README.md` and `update_log.md`.
-
-For the next release, increment both `versionName` and `versionCode` in `mobile_android_app/android/nativeapp/build.gradle`, build the APK, copy it to `apk_release/vehiwallet_apk_<new-version>.apk`, and update both release logs before committing.
-
-The Capacitor wrapper APK, when built, is produced at:
-
-```text
-mobile_android_app/android/app/build/outputs/apk/debug/app-debug.apk
-```
-
-Release signing is intentionally not assumed. Use only approved repository or CI signing configuration for release builds.
-
-## Testing and quality checks
-
-Before committing a change, run the checks that apply to the touched area:
-
-```powershell
-node --check web_app/fuel.js
-git diff --check
-cd mobile_android_app/android
 .\gradlew.bat :nativeapp:testDebugUnitTest :nativeapp:assembleDebug
 ```
 
-Manual regression should cover authentication, dashboard navigation, fuel add/edit/delete, search and filters, pricing calculations, mileage recalculation, legacy records, settings, analytics, service, other charges, and responsive layouts. Native release reports belong in `mobile_android_app/TEST_REPORT_<version>.md`; local screenshots/exports stay in the ignored APK workspace. Web QA reports belong under `web_app/test_reports/`.
+The debug APK is written to `mobile_android_app/android/nativeapp/build/outputs/apk/debug/nativeapp-debug.apk`.
 
-## Git workflow
+## Self-hosting with your own Firebase project
 
-Keep commits focused and descriptive. Before committing:
+Out of the box both apps use the Vehiwallet Firebase project. To run your own backend:
 
-1. Inspect `git status` and preserve unrelated user changes.
-2. Run relevant tests, syntax checks, and builds.
-3. Review the complete diff for secrets, debug code, generated artifacts, and accidental deletions.
-4. Add a dated entry to [`update_log.md`](update_log.md) describing the actual change and verification.
-5. Commit with a meaningful message.
-6. Push the current branch and confirm its upstream status.
+1. Create a Firebase project (the free Spark plan is enough). Enable **Authentication → Email/Password** and **Cloud Firestore**.
+2. Add a **Web app** in Project settings and copy its config.
+3. **Web:** put that config in [`web_app/firebase_config.js`](web_app/firebase_config.js), and set `ADMIN_UID` to the UID of the account that should see the admin pages.
+4. **Android:** add the same values to `mobile_android_app/android/local.properties` (git-ignored): `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_GCM_SENDER_ID`, `FIREBASE_STORAGE_BUCKET`, `VEHIWALLET_ADMIN_UID`. The web app ID works for Android too. The Android README lists every key.
+5. **Rules:** put the admin UID and your preview account's email into [`firestore.rules`](firestore.rules), run the tests (`cd firestore_tests; npm install; npm test`), then deploy with `npx firebase-tools deploy --only firestore:rules --project <your-project-id>`.
+6. **Preview Mode (optional):** create a demo account, then set `PREVIEW_EMAIL`/`PREVIEW_PASSWORD` (web) and `VEHIWALLET_PREVIEW_EMAIL`/`VEHIWALLET_PREVIEW_PASSWORD` (Android). The rules keep it read-only.
+7. **Hosting (optional):** set your project ID in `.firebaserc` and run `npx firebase-tools deploy --only hosting`. `firebase.json` serves `web_app/` without the QA reports.
 
-Example:
+Firebase web config values are public identifiers, not secrets. Never commit service-account keys, keystores or `local.properties`; `.gitignore` already excludes them.
+
+## Releases
+
+Android releases are built, signed and published by GitHub Actions when a `vX.Y.Z` tag is pushed. The web app and the Firestore rules deploy from `main`. Both are described in [`RELEASING.md`](RELEASING.md). `versionCode` is derived from the tag (`major*10000 + minor*100 + patch`), so it always increases.
+
+## Testing and quality checks
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request, only for the areas a change touches:
+
+| Area | Checks |
+|---|---|
+| Android | JVM unit tests, Android Lint, debug APK |
+| Web | every module parses; Firebase settings only in `firebase_config.js` |
+| Firestore rules | 27 allow/deny scenarios on the local emulator (`firestore_tests/`) |
+
+Run the same checks locally before opening a pull request:
 
 ```powershell
-git status
-git add README.md update_log.md <changed-files>
-git commit -m "feat(fuel): improve historical entry management"
-git push origin main
-git status --short --branch
+cd mobile_android_app/android; .\gradlew.bat :nativeapp:testDebugUnitTest :nativeapp:lintDebug :nativeapp:assembleDebug; cd ../..
+Get-ChildItem web_app\*.js | ForEach-Object { node --check $_.FullName }
+cd firestore_tests; npm install; npm test; cd ..
 ```
 
-Do not force-push or discard changes that were not created for the current task.
+Instrumented UI tests (`:nativeapp:connectedDebugAndroidTest`) need an emulator and are run locally. Manual regression should cover authentication, dashboard navigation, fuel add/edit/delete, search and filters, pricing calculations, mileage recalculation, legacy records, settings, analytics, service, other charges and responsive layouts. Native release reports belong in `mobile_android_app/TEST_REPORT_<version>.md`; web QA reports belong under `web_app/test_reports/`.
 
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). In short: branch from `main`, keep commits small using the [Conventional Commits](https://www.conventionalcommits.org/) format, add a dated entry to [`update_log.md`](update_log.md), and open a pull request. CI must pass before merging.
 ## Security and data safety
 
 - Do not commit API secrets, Firebase service-account files, keystores, passwords, or tokens.
 - Preserve existing Firestore data and support nullable legacy fields.
 - Keep authorization enforced by Firebase rules; client-side role checks are not a security boundary.
 - Review generated APKs and build outputs before staging them.
+- Report vulnerabilities privately; see [`SECURITY.md`](SECURITY.md).
 
 ## Project status
 
 The latest completed overhaul is documented in [`update_log.md`](update_log.md). Known limitations and unverified checks must be recorded there instead of being implied as complete.
+
+## License
+
+[MIT](LICENSE)
