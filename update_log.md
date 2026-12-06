@@ -4,6 +4,26 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Public repository, history clean-up, live deploy and APK 1.6.0
+
+### Changes
+
+- **History rewritten** with git-filter-repo to remove the deleted admin key file, the five `v0.0.x` APKs and the two unused audio files from every commit. The current files are unchanged. Repository pack size went from 11.3 MB to 1.9 MB. `main` and the tags `v1.0.0`–`v1.5.0` were force-pushed (each tag checked to still mark its version), and `chore/repo-cleanup` was deleted. Old clones must re-clone or reset. Commits referenced by the closed PR #1 can still be fetched from GitHub; they contain only the dead key.
+- **Repository is public** under MIT. Private vulnerability reporting, Dependabot alerts and security updates, secret scanning and push protection are on. `main` is protected: pull request required, the four CI checks required, no force-push or deletion; admins can bypass.
+- **Signing secrets** `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD` and `ROTATION_OLD_KEYSTORE_BASE64` were added to GitHub Actions.
+- **Firestore rules deployed:** ruleset `c91f0748-f3f5-4c55-ba5b-08eb1d472b9d` replaced `67c9bc85-b25b-497e-bfa3-577499fc72ba`, which is kept for rollback.
+- **Web app deployed** to https://fueltrackerapp-39888.web.app for the first time: Hosting version `8143949f6f1b4cb8`, 41 files, `test_reports/` excluded. The admin key lacks `firebase.projects.get`, so the Firebase CLI could not run; both deploys used the Rules and Hosting REST APIs. The CI deploy workflow stays inactive until a `FIREBASE_DEPLOY_SERVICE_ACCOUNT` secret is added.
+- **QA tester accounts unchanged.** The 16 QA accounts were briefly disabled, then re-enabled on request; their passwords and data are untouched. Note: they share the public Preview Mode password.
+- **APK 1.6.0 released** from tag `v1.6.0` by `release-android.yml` (see `apk_release/README.md`).
+
+### Verification and delivery
+
+- CI on PR #1 and on the rewritten `main` (`209987f`): all four checks passed. A scan of all 54 commits reachable from `main` and the tags found no private keys, service-account JSON, tokens or APK/keystore files.
+- Live rules: the deployed ruleset source equals `firestore.rules` byte for byte; the emulator suite passed 27/27 before deploying.
+- Live site: the sign-in page loads with no console errors; Preview Mode signs in and the dashboard loads its data under the new rules; `/test_reports/…` returns 404.
+- Release: the checksum matches `SHA256SUMS.txt`; `gh attestation verify` confirms the APK was built by `release-android.yml` at `v1.6.0` (`209987f`); signers are the Android Debug key for API 24–27 and `CN=Vehiwallet` for API 28+; not debuggable; 1.6.0 / 10600. On an API 36.1 emulator, the released 1.5.0 upgraded in place to the published APK and launched with 0 crashes.
+- Not verified: a QA-account sign-in on the live backend (reading the QA password was blocked by a permission rule on this machine), physical devices, and the CI deploy workflow.
+
 ## 2026-12-06 — Open-source readiness: native-only Android, CI, release signing
 
 ### Changes and root causes
