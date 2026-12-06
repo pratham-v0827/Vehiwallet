@@ -5,9 +5,12 @@ import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.*
 import androidx.navigation.compose.*
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -297,6 +300,16 @@ class MobileExperienceTest {
         screenshot("qa-receipt-downloaded.png")
     }
 
+    /**
+     * Hides the keyboard and waits for its close animation to finish. The form uses imePadding(), so
+     * its buttons move while the keyboard animates away; a click during that animation can miss.
+     */
+    private fun closeKeyboard(hide: () -> Unit, imeBottom: () -> Int) {
+        compose.runOnIdle { hide() }
+        compose.waitUntil(10_000) { imeBottom() == 0 }
+        compose.waitForIdle()
+    }
+
     @Test fun savedFuelFlowsThroughHomeAnalyticsHistoryEditAndAccountSettings() {
         // Real view-model, form, screens and navigation policy; only remote persistence is local.
         var records = (0..4).map(::fuel)
@@ -329,10 +342,12 @@ class MobileExperienceTest {
         vm.onLocationChanged("QA Journey Station") // Avoid GPS permission/network in isolated tests.
         val profile = ProfileViewModel(auth(), users())
         var hideKeyboard: () -> Unit = {}
+        var imeBottom = 0
         compose.setContent {
             val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
             val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
             hideKeyboard = { focusManager.clearFocus(); keyboard?.hide() }
+            imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
             val nav = rememberNavController()
             val data by vm.uiState.collectAsState()
             val account by profile.uiState.collectAsState()
@@ -359,7 +374,7 @@ class MobileExperienceTest {
         compose.onNodeWithText("Price per litre").performTextInput("100")
         list.performScrollToNode(hasContentDescription("Fuel level 1 of 8"))
         compose.onNodeWithContentDescription("Fuel level 1 of 8").performClick()
-        compose.runOnIdle { hideKeyboard() }
+        closeKeyboard(hideKeyboard) { imeBottom }
         compose.onNodeWithText("Save fuel entry").performClick()
         compose.waitUntil(10_000) { writes.get() == 1 && !vm.uiState.value.isSavingFuel }
         navTab("Home").performClick()
@@ -386,7 +401,7 @@ class MobileExperienceTest {
         compose.onNodeWithText("Edit record").performScrollTo().performClick()
         compose.onNodeWithTag(SCREEN_LIST_TAG).performScrollToNode(hasText("Odometer"))
         compose.onNodeWithText("Odometer").performTextReplacement("1550")
-        compose.runOnIdle { hideKeyboard() }
+        closeKeyboard(hideKeyboard) { imeBottom }
         compose.onNodeWithText("Save changes").performClick()
         try {
             compose.waitUntil(20_000) { writes.get() == 2 && !vm.uiState.value.isSavingFuel }
