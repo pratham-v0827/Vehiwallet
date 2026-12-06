@@ -34,6 +34,8 @@ jobs:
               - '.github/workflows/ci.yml'
             web:
               - 'web_app/**'
+              - 'tests/web/**'
+              - 'firebase.json'
               - '.github/workflows/ci.yml'
             rules:
               - 'firestore.rules'
@@ -95,6 +97,25 @@ jobs:
             node --check "$f" || { echo "::error file=$f::syntax error"; status=1; }
           done
           exit $status
+      - name: Web unit tests
+        run: node --test tests/web/*.test.mjs
+      - name: Hosting headers include the security policy
+        run: |
+          node -e '
+            const h = require("./firebase.json").hosting.headers || [];
+            const keys = new Set(h.filter((r) => r.source === "**").flatMap((r) => r.headers.map((x) => x.key)));
+            const need = ["Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"];
+            const missing = need.filter((k) => !keys.has(k));
+            if (missing.length) { console.log(`::error file=firebase.json::Missing hosting headers: ${missing.join(", ")}`); process.exit(1); }
+            const csp = h.flatMap((r) => r.headers).find((x) => x.key === "Content-Security-Policy").value;
+            if (/script-src[^;]*unsafe-(inline|eval)/.test(csp)) { console.log("::error file=firebase.json::script-src must not allow unsafe-inline or unsafe-eval"); process.exit(1); }
+          '
+      - name: Third-party scripts carry an integrity hash
+        run: |
+          if grep -n -E '<script[^>]+src="https://cdn\.' web_app/*.html | grep -v 'integrity="sha384-'; then
+            echo "::error::CDN scripts need an integrity (SRI) hash and crossorigin=\"anonymous\""
+            exit 1
+          fi
       - name: Firebase settings live only in firebase_config.js
         run: |
           if grep -n -E 'apiKey:|initializeApp\(\{' web_app/*.js | grep -v '^web_app/firebase_config.js:'; then
