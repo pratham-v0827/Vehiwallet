@@ -10,12 +10,14 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Superseded PR runs are cancelled; every commit on main gets a complete CI result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     name: Detect changed areas
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
@@ -25,6 +27,8 @@ jobs:
       rules: ${{ steps.filter.outputs.rules }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         with:
@@ -32,6 +36,7 @@ jobs:
             android:
               - 'mobile_android_app/android/**'
               - '.github/workflows/ci.yml'
+              - '.github/workflows/release-android.yml'
             web:
               - 'web_app/**'
               - 'tests/web/**'
@@ -40,8 +45,10 @@ jobs:
             rules:
               - 'firestore.rules'
               - 'firebase.json'
+              - '.firebaserc'
               - 'firestore_tests/**'
               - '.github/workflows/ci.yml'
+              - '.github/workflows/deploy-firebase.yml'
 
   android:
     name: Android (unit tests, lint, debug build)
@@ -54,6 +61,8 @@ jobs:
         working-directory: mobile_android_app/android
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -87,6 +96,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -134,6 +145,8 @@ jobs:
         working-directory: firestore_tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
