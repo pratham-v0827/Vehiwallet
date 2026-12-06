@@ -27,7 +27,7 @@
 
 ## Master QA User
 - Email: `vehiwallet.qa.master@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - Purpose: Single account for broad user-side regression checks
 - Registry: `web_app/test_reports/test_users_registry.json`
 

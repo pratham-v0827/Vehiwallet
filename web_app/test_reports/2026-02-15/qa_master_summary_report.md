@@ -21,7 +21,7 @@ Overall QA status: `PASS` (6/6)
 
 ## Master QA User
 - Email: `vehiwallet.qa.master@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `vuDw32IRewaolYm3FrLWhZxfEKe2`
 - Registry path: `web_app/test_reports/test_users_registry.json`
 

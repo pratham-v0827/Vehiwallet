@@ -6,7 +6,7 @@ Scope: Dummy user creation, fuel log seeding (8 entries), full-tank mileage vali
 
 ## Test User
 - Email: `vehiwallet.test.20260215100528@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `esF3OmOrS8ai0mHbsdDASh24dRX2`
 - Profile settings:
 - `mileage_method = full_tank`

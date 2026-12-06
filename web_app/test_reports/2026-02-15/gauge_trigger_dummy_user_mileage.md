@@ -6,7 +6,7 @@ Scope: Dummy user creation, fuel log seeding (6 entries), fuel-bar-trigger milea
 
 ## Test User
 - Email: `vehiwallet.gauge.test.20260215101452@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `12jfNaND0dUZBc1xtftDDnEMfw83`
 - Profile settings:
 - `mileage_method = gauge`
