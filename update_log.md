@@ -4,6 +4,51 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Android Gradle Plugin 9.5, compileSdk 37.2, KSP, and the updates it unblocks
+
+### Changes and root causes
+
+- **Toolchain:**
+  - Android Gradle Plugin 8.13.0 → 9.5.3, with Gradle 8.14.3 → 9.9.3. The wrapper now pins the distribution SHA-256, and the wrapper JAR matches Gradle's published checksum.
+  - AGP 9 compiles Kotlin itself ("built-in Kotlin"), so the `org.jetbrains.kotlin.android` plugin and the `kotlin { compilerOptions { jvmTarget } }` block are removed. The JVM target follows `compileOptions` (17).
+  - Kotlin 2.3.21 → 2.4.21, pinned through the Kotlin Gradle Plugin classpath entry.
+  - kapt doesn't work with built-in Kotlin, so Hilt and Room now use KSP 2.3.15. Room is declared, but no `@Database` exists in the code, so the switch has no data impact.
+  - The Groovy DSL uses `=` assignment, which clears the Gradle 10 deprecations. The `clean` task uses `layout.buildDirectory`.
+  - The Gradle daemon heap goes from 1.5 GB to 4 GB. A clean build ran out of memory in D8 dex merging with the larger dependency set.
+- **SDK levels:**
+  - compileSdk 36 → 37.2. Compose 1.13 requires the 37.1+ platform; 37.2 is the latest stable minor release.
+  - targetSdk stays 36. Google Play requires API 36 for new apps and updates from 31 Aug 2026, and Android 17's target-37 behavior changes haven't been tested.
+- **Dependency updates blocked on AGP 9:**
+  - Dependabot #14: Compose BOM 2024.09.00 → 2026.12.00, navigation-compose 2.10.2, material 1.14.0, datastore-preferences 1.3.0, room 2.8.5, core-splashscreen 1.2.0. material3 now follows the BOM (1.5.0); it was pinned at 1.3.0 and already resolved to 1.5.0.
+  - hilt-navigation-compose 1.2.0 is replaced by hilt-lifecycle-viewmodel-compose 1.4.0. In 1.4, `hiltViewModel` moved to `androidx.hilt.lifecycle.viewmodel.compose`, the only API the app used from the old artifact.
+  - Hilt 2.58 → 2.61 for the runtime, compiler and Gradle plugin.
+  - maps-compose 8.2.2 → 9.0.1.
+- **Code changes from the new libraries:**
+  - Compose 1.13 lint flags `Locale.getDefault()` in composables (`NonObservableLocale`, 2 errors). The home date and the Insights month labels now use `LocalLocale.current.platformLocale`.
+  - The fuel-record sheet uses `rememberBottomSheetState(Hidden, {Hidden, Expanded})` instead of the deprecated `rememberModalBottomSheetState(skipPartiallyExpanded = true)`.
+- **Dependabot:** the Hilt ≥ 2.59, Kotlin ≥ 2.4 and maps-compose ≥ 8.3 ignores are removed.
+- **Test fix (`savedFuelFlowsThroughHomeAnalyticsHistoryEditAndAccountSettings`):** the test failed intermittently in full-suite runs, as it also did on `main`. It now waits for the keyboard inset to reach 0 before tapping Save, because the form uses `imePadding()` and its buttons move while the keyboard closes. It also waits for loading to finish, because the Save button is disabled while loading. A failure now reports the form state.
+
+### Verification
+
+- `gradlew clean :nativeapp:testDebugUnitTest :nativeapp:lintDebug :nativeapp:assembleDebug :nativeapp:assembleRelease -PversionName=1.6.1` passes (JDK 21): 109 JVM tests; lint 0 errors and 17 warnings (was 36); no Gradle deprecation warnings.
+- The release APK is 1.6.1 / 10601, minSdk 24, targetSdk 36, and not debuggable. Its permissions, components and SDK levels match the published v1.6.0 (`aapt2 dump badging`), apart from the compile SDK. It is 24.6 MB (v1.6.0: 20.1 MB).
+- Instrumented tests (emulator API 36.1, cold boot, GPS set):
+  - before the test fix: 2 of 3 full runs had 15/16, the same flaky test that fails on `main`;
+  - with the keyboard wait only: 4 of 6 runs had 16/16;
+  - with the final test (keyboard and loading waits): 5 consecutive full runs had 16/16, the last 3 after a fresh cold boot. The root cause of the remaining no-op tap is not proven: diagnostics showed no write, no validation message and a closed keyboard, which points to a tap while the button was disabled.
+- In-place upgrade with the same key: a debug build of the previous toolchain (AGP 8.13, kapt) was replaced by this build with `adb install -r`. The app launched with no crash, and the stored DataStore value (`remember_me = true`) was read back.
+- **Not verified:**
+  - a release-signed 1.6.1 installed over the published v1.6.0, which needs the release keystore (signing happens outside Gradle and is unchanged);
+  - CI;
+  - physical devices;
+  - the Google Maps path (no API key);
+  - Preview sign-in on debug-signed builds, which fails with "API key not valid" before and after this change.
+- **Remaining compiler deprecations:**
+  - new with Compose 1.13: `VisualTransformation` text fields in the sign-in screen;
+  - existing before: `Locale(String, String)`, `fetchSignInMethodsForEmail`, maps `rememberMarkerState`.
+  - `ReportExporter`'s data-class `copy()` visibility warning becomes an error in Kotlin language version 2.5.
+
 ## 2026-12-06 — Firebase BoM 35, Play services location 21.4, maps-compose 8.2
 
 ### Changes and root causes
