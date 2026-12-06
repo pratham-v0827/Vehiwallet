@@ -4,6 +4,39 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Web and Android: P0 parity fixes (M4)
+
+### Changes and root causes
+
+- **Web: missing mileage no longer shows as 0 km/L.**
+  - `Number(null)` is 0, so fill-ups without a computed mileage showed "0.00 km/L" and dragged the dashboard average down: the Preview data showed latest 0.00 and average 10.02 km/L, where it should be 42.64 and 41.64.
+  - A new pure `web_app/number_utils.js` (`finiteOrNull`, `averageOf`) is used by the dashboard summary, the recent-activity rows, the monthly trend and the fuel-history mileage, odometer and volume. A missing value now shows "NA" or "—", and a real level 0 is no longer hidden.
+- **Web: editing a fuel log keeps its own `mileage_method`.** An edit used to overwrite it with the current setting. That matches Android (`FuelLogFormPolicy`). New entries still take the setting.
+- **Web: Preview Mode guards.**
+  - Settings and profile now detect Preview by its flag **or** email, the same rule as `session_utils.isPreviewProfile` and `firestore.rules`, and refuse to save with a message. Before, the writes failed silently against the rules.
+  - Fuel-log delete is also blocked in Preview.
+- **Android: password reset no longer pre-checks the account.**
+  - `fetchSignInMethodsForEmail` is disabled when Firebase email-enumeration protection is on, which would make every reset say "Account not found". The check and `AuthRepository.isRegisteredEmail` are removed.
+  - Both clients now show the same neutral confirmation ("If an account exists for this email…"), and the web no longer reveals whether an email is registered.
+- **Android: Preview detection** uses the flag **or** the preview email (`isPreviewAccount`), matching the web and the rules.
+- **Android: one legacy document can't break Home any more.**
+  - Service and other-charge parsing used `getDouble`/`getTimestamp`, which throw on a string amount or a text date and failed the whole load.
+  - The tolerant readers from the fuel repository moved into a shared `FirestoreValues.kt` (`firestoreDouble`, `firestoreInt`, `firestoreString`, `firestoreMillis`), and expenses now use them, falling back to `createdAt` when `date` is unreadable.
+- **Not in this change (needs a decision, audit §10):**
+  - the gauge-level range (web 0–12, Android 0–8);
+  - the canonical mileage and cost-per-km definitions (milestone M5).
+
+### Verification
+
+- **Web:**
+  - `node --test tests/web/*.test.mjs`: 10/10 pass, including the new `number_utils` tests with audit vector G4. `node --check` passes for every module.
+  - Browser (Preview Mode, local server with the Hosting headers): the dashboard shows latest 42.64 and average 41.64 km/L, and rows without mileage show "NA" (0 rows show "0.00 km/L"). Fuel delete, settings save and profile save each show the preview message, and the delete never reached the confirm dialog.
+  - The web password-reset message was not exercised: it would send a real email.
+- **Android:**
+  - `testDebugUnitTest`: 115/115 pass (10 classes; was 109). The new `FirestoreValuesTest` covers legacy types, the `createdAt` fallback, ownerless documents and preview matching.
+  - `lintDebug`: 0 errors, 36 warnings (unchanged).
+  - Not done: instrumented tests, and running the reset flow on a device.
+
 ## 2026-12-06 — Web: fix stored XSS and add Hosting security headers (M4)
 
 ### Changes and root causes
