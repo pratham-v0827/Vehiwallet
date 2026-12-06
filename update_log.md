@@ -4,6 +4,26 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Kotlin 2.3 toolchain, coroutines 1.11, Hilt 2.58
+
+### Changes and root causes
+
+- **One combined upgrade replaces Dependabot PRs #7–#10**, which could not work on their own:
+  - coroutines 1.11 is compiled for Kotlin 2.2+; on Kotlin 1.9.24 the build fails with "metadata is 2.2.0, expected 1.9.0";
+  - Hilt 2.59+ requires Android Gradle Plugin 9;
+  - Kotlin 2.5 metadata can't be read by the current kapt processors ("maximum supported version is 2.3.0").
+- **New toolchain:** Kotlin 2.3.21 with the Compose compiler Gradle plugin (replacing `composeOptions`), `compilerOptions.jvmTarget` (replacing `kotlinOptions`), coroutines 1.11.0 (android and test), and Hilt 2.58 for runtime, compiler and Gradle plugin.
+- **Dependabot** groups Kotlin and Hilt updates and ignores Hilt ≥ 2.59 and Kotlin ≥ 2.4 until the project moves to AGP 9.
+- **Local builds** now default to the latest release (1.6.0 / 10600) instead of 1.5.0 / 150, so a debug build can be installed over a released APK.
+- **Test fix:** `receiptDownloadUsesAndroidDocumentPicker` polled for the "Image downloaded." message while the system picker was closing. At that moment there is no Compose hierarchy, `fetchSemanticsNodes()` throws, and the test aborted intermittently. It now treats that as "not yet".
+
+### Verification
+
+- 109 JVM tests pass. `lintDebug`: 0 errors, 38 warnings (was 40). `assembleDebug` and `assembleRelease` succeed.
+- Emulator (API 36.1, GPS fixed at the test pump): 16/16 instrumented tests pass.
+- The receipt test without the fix: main 3/3 passes, the upgraded build 3/5. With the fix on the upgraded build: 5/5.
+- Not verified: physical devices.
+
 ## 2026-12-06 — Public repository, history clean-up, live deploy and APK 1.6.0
 
 ### Changes
