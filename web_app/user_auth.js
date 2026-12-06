@@ -143,15 +143,22 @@ previewLoginBtn?.addEventListener("click", async () => {
 resetForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(resetForm).entries());
+  // Neutral confirmation (same text as the Android app): Firebase sends the email only if the
+  // account exists, and saying "not found" would reveal which emails are registered.
+  const sent = "If an account exists for this email, a reset link is on its way. Check your inbox and spam folder.";
   try {
     await sendPasswordResetEmail(auth, data.email);
-    setAlert(true, "Reset link sent to your email. Check your inbox.", false);
+    setAlert(true, sent, false);
   } catch (err) {
-    if (err?.code === "auth/user-not-found" || err?.code === "auth/invalid-credential") {
-      setAlert(true, "Account not found. Please register first.");
+    if (err?.code === "auth/user-not-found") {
+      setAlert(true, sent, false);
       return;
     }
-    setAlert(true, err.message);
+    if (err?.code === "auth/invalid-email") {
+      setAlert(true, "Please enter a valid email address.");
+      return;
+    }
+    setAlert(true, err.message || "Request failed. Try again.");
   }
 });
 
