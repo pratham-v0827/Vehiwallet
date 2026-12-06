@@ -18,6 +18,7 @@ import {
   updateDoc,
   userName
 } from "./admin_common.js";
+import { escapeHtml } from "./html_utils.js";
 import { auth, db } from "./admin_common.js";
 import { firebaseConfig } from "./firebase_client.js";
 
@@ -76,16 +77,16 @@ const renderDetails = (user) => {
   const activity = userActivity(user.id, from, to);
 
   detailsBox.innerHTML = `
-    <div><strong>${userName(user)}</strong></div>
-    <div>Email: ${user.email || "�"}</div>
-    <div>Status: ${(user.status || "active").toUpperCase()}</div>
-    <div>Created: ${formatDateTime(user.createdAt)}</div>
+    <div><strong>${escapeHtml(userName(user))}</strong></div>
+    <div>Email: ${escapeHtml(user.email || "—")}</div>
+    <div>Status: ${escapeHtml(String(user.status || "active").toUpperCase())}</div>
+    <div>Created: ${escapeHtml(formatDateTime(user.createdAt))}</div>
     <hr style="border:none;border-top:1px solid #e8ecef;margin:10px 0;"/>
     <div><strong>User Activity (Selected Range)</strong></div>
     <div>Total entries: ${activity.total}</div>
     <div>Fuel/Service/Other: ${activity.fuel}/${activity.service}/${activity.other}</div>
     <div>Total spend: ${money(activity.spend)}</div>
-    <div>Last activity: ${activity.last ? new Date(activity.last).toLocaleString() : "�"}</div>
+    <div>Last activity: ${activity.last ? escapeHtml(new Date(activity.last).toLocaleString()) : "—"}</div>
   `;
 };
 
@@ -112,15 +113,15 @@ const applyFilters = () => {
     const row = document.createElement("tr");
     const st = u.status || "active";
     row.innerHTML = `
-      <td>${userName(u)}</td>
-      <td>${u.email || "�"}</td>
-      <td><span class="admin-pill ${st}">${st}</span></td>
-      <td>${formatDateTime(u.createdAt)}</td>
+      <td>${escapeHtml(userName(u))}</td>
+      <td>${escapeHtml(u.email || "—")}</td>
+      <td><span class="admin-pill ${escapeHtml(st)}">${escapeHtml(st)}</span></td>
+      <td>${escapeHtml(formatDateTime(u.createdAt))}</td>
       <td>
-        <button class="admin-btn" data-action="view" data-id="${u.id}" type="button">View profile</button>
-        <button class="admin-btn" data-action="activity" data-id="${u.id}" type="button">View activity</button>
-        <button class="admin-btn" data-action="toggle" data-id="${u.id}" type="button">${st === "restricted" ? "Enable" : "Disable"}</button>
-        <button class="admin-btn danger" data-action="delete" data-id="${u.id}" type="button">Delete profile</button>
+        <button class="admin-btn" data-action="view" data-id="${escapeHtml(u.id)}" type="button">View profile</button>
+        <button class="admin-btn" data-action="activity" data-id="${escapeHtml(u.id)}" type="button">View activity</button>
+        <button class="admin-btn" data-action="toggle" data-id="${escapeHtml(u.id)}" type="button">${st === "restricted" ? "Enable" : "Disable"}</button>
+        <button class="admin-btn danger" data-action="delete" data-id="${escapeHtml(u.id)}" type="button">Delete profile</button>
       </td>
     `;
     usersTableBody.appendChild(row);

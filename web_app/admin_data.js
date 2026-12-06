@@ -14,6 +14,7 @@ import {
   updateDoc,
   userName
 } from "./admin_common.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindAdminLayout("data");
 const status = createStatus("data-status");
@@ -57,15 +58,15 @@ const render = () => {
   filteredEntries.forEach((entry) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><input type="checkbox" class="row-select" data-id="${entry.id}" data-category="${entry.category}" /></td>
-      <td>${entry.category}</td>
-      <td>${entry.user_name || "�"}</td>
-      <td>${entry.date_ms ? new Date(entry.date_ms).toLocaleString() : "�"}</td>
+      <td><input type="checkbox" class="row-select" data-id="${escapeHtml(entry.id)}" data-category="${escapeHtml(entry.category)}" /></td>
+      <td>${escapeHtml(entry.category)}</td>
+      <td>${escapeHtml(entry.user_name || "—")}</td>
+      <td>${entry.date_ms ? escapeHtml(new Date(entry.date_ms).toLocaleString()) : "—"}</td>
       <td>${Number(entry.amount || 0).toFixed(2)}</td>
-      <td>${entry.odometer || "�"}</td>
-      <td>${entry.liters || "�"}</td>
+      <td>${escapeHtml(entry.odometer || "—")}</td>
+      <td>${escapeHtml(entry.liters || "—")}</td>
       <td>${entry.mileage == null ? "NA" : Number(entry.mileage).toFixed(2)}</td>
-      <td>${entry.notes || "�"}</td>
+      <td>${escapeHtml(entry.notes || "—")}</td>
     `;
     tableBody.appendChild(tr);
   });
@@ -81,7 +82,7 @@ const load = async () => {
 
   userEl.innerHTML = `<option value="all">All users</option>${dataset.users
     .sort((a, b) => userName(a).localeCompare(userName(b)))
-    .map((u) => `<option value="${u.id}">${userName(u)} (${u.email || ""})</option>`)
+    .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(userName(u))} (${escapeHtml(u.email || "")})</option>`)
     .join("")}`;
 
   render();
