@@ -141,45 +141,12 @@ class FirestoreFuelLogRepository @Inject constructor(
         )
     }
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.getDoubleSafely(field: String): Double? {
-        val value = get(field) ?: return null
-        return when (value) {
-            is Number -> value.toDouble()
-            is String -> value.replace(",", "").trim().toDoubleOrNull()
-            else -> null
-        }
-    }
-
-    /** Legacy documents may hold any type; a mismatch must not abort the whole history load. */
-    private fun com.google.firebase.firestore.DocumentSnapshot.getStringSafely(field: String): String = when (val value = get(field)) {
-        is String -> value
-        is Number, is Boolean -> value.toString()
-        else -> ""
-    }
-
-    private fun com.google.firebase.firestore.DocumentSnapshot.getMillisSafely(field: String): Long? = when (val value = get(field)) {
-        is Timestamp -> value.toDate().time
-        is Date -> value.time
-        is Number -> value.toLong().takeIf { it > 0 }
-        is String -> value.trim().toLongOrNull()?.takeIf { it > 0 } ?: parseLegacyDate(value.trim())
-        else -> null
-    }?.takeIf { it > 0 }
-
-    private fun com.google.firebase.firestore.DocumentSnapshot.getIntSafely(field: String): Int? {
-        val value = get(field) ?: return null
-        return when (value) {
-            is Number -> value.toInt()
-            is String -> value.toIntOrNull()
-            else -> null
-        }
-    }
+    // Legacy documents may hold any type; a mismatch must not abort the whole history load.
+    private fun com.google.firebase.firestore.DocumentSnapshot.getDoubleSafely(field: String): Double? = firestoreDouble(get(field))
+    private fun com.google.firebase.firestore.DocumentSnapshot.getStringSafely(field: String): String = firestoreString(get(field))
+    private fun com.google.firebase.firestore.DocumentSnapshot.getMillisSafely(field: String): Long? = firestoreMillis(get(field))
+    private fun com.google.firebase.firestore.DocumentSnapshot.getIntSafely(field: String): Int? = firestoreInt(get(field))
 }
-
-private fun parseLegacyDate(text: String): Long? =
-    listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd")
-        .firstNotNullOfOrNull { pattern ->
-            runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply { isLenient = false }.parse(text)?.time }.getOrNull()
-        }
 
 internal fun fuelLogMileageFields(log: FuelLog): Map<String, Any?> = mapOf("mileage_value" to log.mileageValue)
 
