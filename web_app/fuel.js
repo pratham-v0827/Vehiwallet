@@ -14,6 +14,7 @@
 import { auth, db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, isPreviewProfile, money, requireUser, showToast } from "./session_utils.js";
 import { escapeHtml } from "./html_utils.js";
+import { finiteOrNull } from "./number_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -92,7 +93,7 @@ async function loadSettings() {
 }
 
 const safe = (value) => escapeHtml(value ?? "—");
-const numberText = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
+const numberText = (value, digits = 2) => finiteOrNull(value) !== null ? finiteOrNull(value).toFixed(digits) : "—";
 const dateValue = (entry) => {
   const millis = toMillis(entry);
   return millis ? new Date(millis) : null;
@@ -126,7 +127,7 @@ function renderHistory() {
     const div = document.createElement("div");
     div.className = "entry";
     div.innerHTML = `<div class="entry-heading"><div><h3>${safe(d.fuel_type || "Fuel")} · ${safe(d.location || "Station unavailable")}</h3><span class="note">${date ? safe(date.toLocaleString()) : "Date unavailable"}</span></div><div class="entry-actions"><button type="button" class="ghost edit-btn" data-id="${safe(d.id)}">Edit</button><button type="button" class="danger-btn delete-btn" data-id="${safe(d.id)}">Delete</button></div></div>
-      <div class="entry-grid"><span><strong>Odometer</strong>${numberText(d.odometer_reading, 1)} km</span><span><strong>Volume</strong>${numberText(d.fuel_volume, 3)} L</span><span><strong>Price/L</strong>${money(d.fuel_price)}</span><span><strong>Total</strong>${money(d.fuel_total_cost)}</span><span><strong>Mileage</strong>${Number.isFinite(Number(d.mileage_value)) ? `${numberText(d.mileage_value)} km/L` : "—"}</span><span><strong>Fuel level</strong>${safe(d.meter_level)} → ${safe(d.meter_level_after)}</span><span><strong>Full tank</strong>${d.full_tank === true ? "Yes" : "No"}</span></div>${d.notes ? `<p class="note entry-notes">${safe(d.notes)}</p>` : ""}`;
+      <div class="entry-grid"><span><strong>Odometer</strong>${numberText(d.odometer_reading, 1)} km</span><span><strong>Volume</strong>${numberText(d.fuel_volume, 3)} L</span><span><strong>Price/L</strong>${money(d.fuel_price)}</span><span><strong>Total</strong>${money(d.fuel_total_cost)}</span><span><strong>Mileage</strong>${finiteOrNull(d.mileage_value) !== null ? `${numberText(d.mileage_value)} km/L` : "—"}</span><span><strong>Fuel level</strong>${safe(d.meter_level)} → ${safe(d.meter_level_after)}</span><span><strong>Full tank</strong>${d.full_tank === true ? "Yes" : "No"}</span></div>${d.notes ? `<p class="note entry-notes">${safe(d.notes)}</p>` : ""}`;
     logList.appendChild(div);
   });
 }
@@ -467,7 +468,9 @@ function bindForm() {
       full_tank: data.full_tank === "on",
       meter_level: data.meter_level === "" ? null : Number(data.meter_level),
       meter_level_after: String(data.meter_level_after ?? "").trim() === "" ? (original?.meter_level_after ?? null) : Number(data.meter_level_after),
-      mileage_method: currentSettings.mileage_method || "full_tank"
+      // An edit keeps the method the entry was recorded with (as the Android app does);
+      // only new entries take the current setting.
+      mileage_method: original?.mileage_method || currentSettings.mileage_method || "full_tank"
     };
     const wasEditing = Boolean(editingId);
     const saved = wasEditing ? await updateDoc(doc(db, "fuel_logs", editingId), entry) : await addDoc(collection(db, "fuel_logs"), entry);
@@ -481,6 +484,10 @@ function bindForm() {
   logList.addEventListener("click", async (e) => {
     const id = e.target.getAttribute("data-id");
     if (e.target.matches(".edit-btn")) prefillById(id);
+    if (e.target.matches(".delete-btn") && previewMode) {
+      showToast("Not available in preview mode. Please login/register.", true);
+      return;
+    }
     if (e.target.matches(".delete-btn") && confirm("Delete this fuel log?")) {
       await deleteDoc(doc(db, "fuel_logs", id));
       await persistRecalculatedLogs(cachedLogs.filter((log) => log.id !== id));

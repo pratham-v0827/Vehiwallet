@@ -16,7 +16,12 @@ import {
   arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 
-import { firebaseConfig } from "./firebase_config.js";
+import { firebaseConfig, PREVIEW_EMAIL } from "./firebase_config.js";
+
+// Same rule as session_utils.isPreviewProfile and firestore.rules (flag or the preview email).
+const isPreviewAccount = (profile, user) =>
+  profile?.preview_mode === true ||
+  [profile?.email, user?.email].some((email) => String(email || "").toLowerCase() === String(PREVIEW_EMAIL).toLowerCase());
 
 const app = initializeApp(firebaseConfig);
 const auth = initializeAuth(app, {
@@ -88,7 +93,7 @@ const loadSettings = async () => {
   const snap = await getDoc(profileRef);
   if (snap.exists()) {
     currentProfile = snap.data();
-    previewMode = currentProfile?.preview_mode === true;
+    previewMode = isPreviewAccount(currentProfile, currentUser);
     if (currentProfile.status === "restricted") {
       await signOut(auth);
       window.location.href = "user_auth.html?restricted=1";
@@ -117,6 +122,10 @@ fixedTopbarInput.addEventListener("change", applyUiSettings);
 settingsForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
+  if (previewMode || isPreviewAccount(currentProfile, currentUser)) {
+    showToast("Not available in preview mode. Please login/register.", true);
+    return;
+  }
   const data = Object.fromEntries(new FormData(settingsForm).entries());
   const fillupsLimit = clampFillupsLimit(data.ui_fillups_display_limit);
   await setDoc(doc(db, "users", currentUser.uid), {
