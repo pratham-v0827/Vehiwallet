@@ -4,6 +4,33 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Web: fix stored XSS and add Hosting security headers (M4)
+
+### Changes and root causes
+
+- **Stored XSS fixed.** Several web pages built HTML with `innerHTML` and inserted Firestore values without escaping. Those values include station names, notes, categories, names, emails, device labels and feedback text. A user could save a value such as `<img onerror=…>` that ran in their own browser and, through the feedback and device tables, in the admin's browser.
+  - A new `web_app/html_utils.js` exports `escapeHtml`. Every interpolated data value now goes through it in `service.js`, `other_charges.js`, `dashboard.js`, `analytics.js`, `fuel.js` (its local `safe()` now wraps `escapeHtml`) and the admin pages: `admin_app_analytics.js`, `admin_data.js`, `admin_server.js`, `admin_users.js` and `admin_user_analytics.js`.
+  - Broken "�" placeholders in the admin tables were replaced with "—".
+- **Hosting security headers** in `firebase.json`:
+  - a Content-Security-Policy with no inline or eval scripts, allowing only the app's own origin, gstatic (Firebase SDK), jsDelivr (Chart.js), Google Fonts, the Firebase APIs and the OpenStreetMap/Overpass lookups;
+  - `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and a `Permissions-Policy` that allows only geolocation;
+  - `Cache-Control: no-cache` for pages and modules, so a deploy never mixes old and new modules (images are cached for a day).
+- **Chart.js** now loads the published `dist/chart.umd.js` with an SRI `integrity` hash (sha384, checked against jsDelivr's published sha256). The previous `.min.js` URL was minified on the fly by jsDelivr, so it had no stable hash.
+- **CI (web job):** runs the new `tests/web` unit tests, and fails if the CSP or core headers are missing, if `script-src` allows `unsafe-inline`/`unsafe-eval`, or if a CDN script lacks an integrity hash. The web path filter now includes `tests/web/**` and `firebase.json`. `firebase.json` also gains a Hosting emulator port (5050).
+- **Android:** not affected. It renders with Compose, not HTML, so no matching change is needed there.
+
+### Verification
+
+- `node --test tests/web/*.test.mjs`: 6/6 pass. `node --check` passes for every `web_app/*.js`. The new CI header and SRI checks pass locally (Git Bash).
+- `firestore_tests` `npm test`: 27/27 pass (`firebase.json` changed).
+- Browser check against a local server that applies the `firebase.json` headers:
+  - Preview Mode sign-in, the dashboard, fuel history (20 entries, 7 station options), service, other charges, settings, profile and analytics (5 charts, `Chart` loaded under SRI) all render with **no CSP violations**;
+  - injecting an inline `<script>` and an `onerror` handler was blocked by the CSP.
+- Not verified:
+  - **Hosting emulator:** on Windows, the firebase-tools 15.38.1 emulator does not apply custom headers, because `glob-slasher` turns `/` into `\` before matching. The headers were therefore exercised with the local stand-in server, and should be checked with `curl -I` after the next deploy.
+  - **Admin pages:** these need the admin account, which wasn't used.
+  - **Station lookup:** needs browser geolocation, so it was not exercised.
+
 ## 2026-12-06 — Firebase BoM 35, Play services location 21.4, maps-compose 8.2
 
 ### Changes and root causes
