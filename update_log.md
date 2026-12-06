@@ -39,6 +39,7 @@ From 1.6.0 on, APKs are built and signed by CI and published on GitHub Releases 
   - the Gradle cache is disabled, so a signed build never consumes cache entries written by other runs;
   - checkout doesn't persist credentials.
 - **npm (`firestore_tests`):** `overrides` pin `tar` ^8.1.3 and `@grpc/grpc-js` ^1.14.7. `npm audit` went from 20 findings (6 high) to 14 moderate (0 high). The remaining moderate ones (glob, minimatch, uuid, OpenTelemetry under firebase-tools) need breaking major upgrades; they're dev-only and run against the local emulator only.
+  - The lock was regenerated with npm 11.21.3: npm 11.6.2 had dropped `picomatch` (needed by `tinyglobby`), so `npm ci` on the CI runner's newer npm failed. A clean `npm ci` and `npm test` (27/27) pass with the fixed lock.
 - **`.gitignore`:** adds `*.p12`, `*.pfx`, `*.pass`, service-account JSON anywhere (`*firebase-adminsdk*.json`, `*service-account*.json`), and the local agent files `.claude/settings.local.json`, `.claude/launch.json` and `.claude/worktrees/`. No tracked file matches the new rules.
 - **Docs:**
   - README: current-release pointer, "Native Android app" heading, and the web entry points now list `firebase_config.js`, `html_utils.js` and `number_utils.js`;
