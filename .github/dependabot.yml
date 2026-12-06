@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /mobile_android_app/android
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      androidx-and-compose:
+        patterns: ['androidx.*', 'com.google.android.material*']
+      firebase-and-play:
+        patterns: ['com.google.firebase*', 'com.google.android.gms*', 'com.google.maps*']
+
+  - package-ecosystem: npm
+    directory: /firestore_tests
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

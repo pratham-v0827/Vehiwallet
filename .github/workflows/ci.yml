@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      web: ${{ steps.filter.outputs.web }}
+      rules: ${{ steps.filter.outputs.rules }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: filter
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: |
+            android:
+              - 'mobile_android_app/android/**'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'web_app/**'
+              - '.github/workflows/ci.yml'
+            rules:
+              - 'firestore.rules'
+              - 'firebase.json'
+              - 'firestore_tests/**'
+              - '.github/workflows/ci.yml'
+
+  android:
+    name: Android (unit tests, lint, debug build)
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile_android_app/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - run: chmod +x gradlew
+      - name: Unit tests, Android Lint and debug APK
+        run: ./gradlew :nativeapp:testDebugUnitTest :nativeapp:lintDebug :nativeapp:assembleDebug --stacktrace
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: |
+            mobile_android_app/android/nativeapp/build/reports/
+            mobile_android_app/android/nativeapp/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vehiwallet-debug-apk
+          path: mobile_android_app/android/nativeapp/build/outputs/apk/debug/nativeapp-debug.apk
+          retention-days: 7
+
+  web:
+    name: Web (syntax check)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Check every web module parses
+        run: |
+          status=0
+          for f in web_app/*.js; do
+            node --check "$f" || { echo "::error file=$f::syntax error"; status=1; }
+          done
+          exit $status
+      - name: Firebase settings live only in firebase_config.js
+        run: |
+          if grep -n -E 'apiKey:|initializeApp\(\{' web_app/*.js | grep -v '^web_app/firebase_config.js:'; then
+            echo "::error::Inline Firebase config found; import it from web_app/firebase_config.js instead"
+            exit 1
+          fi
+
+  rules:
+    name: Firestore rules (emulator tests)
+    needs: changes
+    if: needs.changes.outputs.rules == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: firestore_tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firestore_tests/package-lock.json
+      - run: npm ci
+      - run: npm test

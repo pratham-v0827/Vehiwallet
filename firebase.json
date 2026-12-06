@@ -2,6 +2,15 @@
   "firestore": {
     "rules": "firestore.rules"
   },
+  "hosting": {
+    "public": "web_app",
+    "ignore": [
+      "firebase.json",
+      "test_reports/**",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
   "emulators": {
     "firestore": { "host": "127.0.0.1", "port": 8085 },
     "ui": { "enabled": false }

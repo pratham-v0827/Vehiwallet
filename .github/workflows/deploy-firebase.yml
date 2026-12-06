@@ -1,0 +1,60 @@
+name: Deploy Firebase (rules + web app)
+
+# Runs when main changes the web app or the rules. Deploys only if the
+# FIREBASE_DEPLOY_SERVICE_ACCOUNT secret is set; see RELEASING.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web_app/**'
+      - 'firestore.rules'
+      - 'firebase.json'
+      - '.firebaserc'
+      - '.github/workflows/deploy-firebase.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_DEPLOY_KEY: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Skip when no deploy key is configured
+        if: env.HAS_DEPLOY_KEY != 'true'
+        run: echo "::notice::FIREBASE_DEPLOY_SERVICE_ACCOUNT is not set; skipping deploy."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_DEPLOY_KEY == 'true'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: env.HAS_DEPLOY_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.HAS_DEPLOY_KEY == 'true'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firestore_tests/package-lock.json
+      - name: Rules tests must pass before deploying
+        if: env.HAS_DEPLOY_KEY == 'true'
+        working-directory: firestore_tests
+        run: npm ci && npm test
+      - name: Deploy Firestore rules and Hosting
+        if: env.HAS_DEPLOY_KEY == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/deploy-key.json"
+          printf '%s' "$DEPLOY_KEY" > "$key"
+          trap 'rm -f "$key"' EXIT
+          GOOGLE_APPLICATION_CREDENTIALS="$key" firestore_tests/node_modules/.bin/firebase deploy \
+            --only firestore:rules,hosting --non-interactive
