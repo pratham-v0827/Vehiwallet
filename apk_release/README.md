@@ -32,7 +32,7 @@ APK binaries in this folder are ignored by Git so the repository does not grow w
 
 - [ ] Update `versionName` and `versionCode`.
 - [ ] Run the applicable tests.
-- [ ] Run `npx cap copy android` when web assets changed.
+- [ ] From 1.6.0 on, release APKs are built and signed by CI from a `vX.Y.Z` tag; see [`RELEASING.md`](../RELEASING.md). The steps below are the manual history up to 1.5.0.
 - [ ] Build `:nativeapp:assembleDebug` or the approved release variant.
 - [ ] Copy the output to `apk_release/vehiwallet_apk_<version>.apk`.
 - [ ] Verify the APK exists and has non-zero size.

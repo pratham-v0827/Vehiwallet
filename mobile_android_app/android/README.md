@@ -1,71 +1,43 @@
-﻿# Vehiwallet Android App (Capacitor)
+﻿# Vehiwallet Android app
 
-This Android project is generated and managed by Capacitor. It wraps the web UI from `../web_app` and uses `index.html` as the entry page.
+A native Kotlin + Jetpack Compose app (module `:nativeapp`, package `com.pratha.vehiwallet`).
+It talks to Firebase directly and does not embed the web app. No Node.js is needed.
 
----
+## Prerequisites
 
-## Prerequisites (Windows)
-- Node.js LTS (npm)
-- JDK 17
-- Android Studio + Android SDK
+- JDK 17 or newer
+- Android SDK (Android Studio, or the command-line tools) with platform 36
 
-Verify:
-```
-node -v
-npm -v
-java -version
+If Gradle can't find the SDK, create `local.properties` here (it is git-ignored):
+
+```properties
+sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 ```
 
----
+## Build and test (from this folder)
 
-## Build Debug APK
-From repo root:
-```
-npx cap copy android
-cd android
-.\gradlew assembleDebug
+```powershell
+.\gradlew.bat :nativeapp:testDebugUnitTest   # JVM unit tests
+.\gradlew.bat :nativeapp:lintDebug           # Android Lint
+.\gradlew.bat :nativeapp:assembleDebug       # debug APK
 ```
 
-APK output:
-```
-android/app/build/outputs/apk/debug/app-debug.apk
-```
+The debug APK is written to `nativeapp/build/outputs/apk/debug/nativeapp-debug.apk`.
+Instrumented tests (`:nativeapp:connectedDebugAndroidTest`) need a running emulator or device.
 
----
+## Configuration (optional)
 
-## Update After Web Changes
-Any change in `web_app/` must be copied into Android assets and rebuilt:
-```
-npx cap copy android
-cd android
-.\gradlew assembleDebug
-```
+Put these in `local.properties` or set them as environment variables:
 
----
+| Key | Purpose | Default |
+|---|---|---|
+| `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FIREBASE_GCM_SENDER_ID`, `FIREBASE_STORAGE_BUCKET` | Use your own Firebase project | the Vehiwallet project |
+| `VEHIWALLET_ADMIN_UID` | UID of the admin account | Vehiwallet's admin |
+| `VEHIWALLET_PREVIEW_EMAIL`, `VEHIWALLET_PREVIEW_PASSWORD` | Shared read-only demo account behind "Preview Mode" | Vehiwallet's demo account |
+| `MAPS_API_KEY` | Google Maps / Places instead of OpenStreetMap | none (OpenStreetMap) |
 
-## Release APK (Optional)
-1. Create a keystore (example):
-```
-keytool -genkeypair -v -keystore vehiwallet-release.keystore -alias vehiwallet -keyalg RSA -keysize 2048 -validity 10000
-```
-2. Configure signing in `android/app/build.gradle`.
-3. Build release:
-```
-.\gradlew assembleRelease
-```
+See the root README's **Self-hosting** section for setting up your own Firebase project.
 
-Release output:
-```
-android/app/build/outputs/apk/release/app-release.apk
-```
+## Releases
 
----
-
-## Troubleshooting
-- **SDK not found**: ensure Android SDK installed, and `android/local.properties` contains:
-```
-sdk.dir=C:\\Users\\prath\\AppData\\Local\\Android\\Sdk
-```
-- **Web changes not showing**: run `npx cap copy android` before building.
-
-
+Release APKs are built and signed by CI from a version tag. See [`RELEASING.md`](../../RELEASING.md).
