@@ -375,8 +375,17 @@ class MobileExperienceTest {
         list.performScrollToNode(hasContentDescription("Fuel level 1 of 8"))
         compose.onNodeWithContentDescription("Fuel level 1 of 8").performClick()
         closeKeyboard(hideKeyboard) { imeBottom }
+        compose.waitUntil(10_000) { !vm.uiState.value.isLoading } // the save button is disabled while loading
         compose.onNodeWithText("Save fuel entry").performClick()
-        compose.waitUntil(10_000) { writes.get() == 1 && !vm.uiState.value.isSavingFuel }
+        try {
+            compose.waitUntil(10_000) { writes.get() == 1 && !vm.uiState.value.isSavingFuel }
+        } catch(error: Throwable) {
+            screenshot("qa-journey-save-failure.png")
+            val ui = vm.uiState.value
+            throw AssertionError("Save did not finish: writes=$writes, saving=${ui.isSavingFuel}, message=${ui.message}, " +
+                "odometer=${ui.odometerReading}, litres=${ui.fuelVolume}, price=${ui.fuelPrice}, total=${ui.fuelTotalCost}, " +
+                "loading=${ui.isLoading}, imeBottom=$imeBottom", error)
+        }
         navTab("Home").performClick()
         compose.onNodeWithText("500 km").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("₹5.00").assertIsDisplayed()
