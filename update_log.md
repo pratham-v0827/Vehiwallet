@@ -4,6 +4,23 @@ This file records committed and pushed changes. Update it before every commit or
 
 APK binaries are kept in the ignored `apk_release/` workspace using the versioned filename format `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-06 — Firebase BoM 35, Play services location 21.4, maps-compose 8.2
+
+### Changes and root causes
+
+- **Replaces Dependabot PR #15**, which failed CI for two reasons:
+  - Firebase BoM 34+ no longer publishes `firebase-auth-ktx` and `firebase-firestore-ktx`. The app now uses `firebase-auth` and `firebase-firestore`, which include the Kotlin extensions. No code imported the `ktx` packages, so no source changes were needed.
+  - maps-compose 8.3+ (and 9.x) requires compileSdk 37 / AGP 9. The project uses 8.2.2, the newest compatible release, and Dependabot now holds maps-compose ≥ 8.3.
+- play-services-location 21.3.0 → 21.4.0.
+- The release APK grows from 20.1 MB to 22.4 MB with the newer Firebase and Maps libraries.
+
+### Verification
+
+- Clean build: 109 JVM tests pass; `lintDebug` 0 errors, 36 warnings (was 38); `assembleDebug` and `assembleRelease` succeed.
+- Instrumented tests (API 36.1, GPS set): this branch and `main` both passed 13/16 in the same emulator session, with the same three timing/focus failures. The emulator was in a slow state (33 s boot versus 18 s earlier, when `main` passed 16/16), so the update shows no regression against `main`. A full 16/16 run on a freshly cold-booted emulator was not done.
+- Not verified: physical devices; the Google Maps path (no API key; the default is OpenStreetMap).
+- Dependabot PR #14 (androidx group) is not included: Compose BOM 2026.12, navigation 2.10 and hilt-navigation-compose 1.4 require compileSdk 37 and AGP 9.1. That needs the AGP 9 migration first.
+
 ## 2026-12-06 — Kotlin 2.3 toolchain, coroutines 1.11, Hilt 2.58
 
 ### Changes and root causes
