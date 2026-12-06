@@ -10,7 +10,7 @@ Overall status: PASS
 
 ## Regression Test 1: Full Tank Mileage
 - User: `vehiwallet.regress.full.20260215102731@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `HdiZI5lwJ8V2q0k9PjJ1jaW4bxf1`
 - Result: PASS (`5/5` rows)
 
@@ -24,7 +24,7 @@ Overall status: PASS
 
 ## Regression Test 2: Gauge Trigger Mileage (Trigger = 1)
 - User: `vehiwallet.regress.gauge.20260215102731@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `Mueb6tFCMCOqwLHcWFltC7maCK33`
 - Result: PASS (`5/5` rows)
 

@@ -1,7 +1,7 @@
 # QA Check 06 - Master QA User
 
 - Master user email: `vehiwallet.qa.master@example.com`
-- Password: `Dummy@12345`
+- Password: `<redacted>`
 - UID: `vuDw32IRewaolYm3FrLWhZxfEKe2`
 - Fuel logs: `140`
 - Service logs: `20`

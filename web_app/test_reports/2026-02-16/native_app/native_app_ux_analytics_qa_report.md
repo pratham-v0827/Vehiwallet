@@ -10,9 +10,9 @@ Source file: `web_app/test_reports/2026-02-16/native_app/native_qa_users_round1.
 
 | User | Email | Password | Fuel logs | Service logs | Other logs | Result |
 |---|---|---|---:|---:|---:|---|
-| Native QA Core | vehiwallet.native.qa.core.20260216180856@example.com | Dummy@1234 | 5 | 1 | 1 | PASS |
-| Native QA Analytics | vehiwallet.native.qa.analytics.20260216180856@example.com | Dummy@1234 | 5 | 1 | 1 | PASS |
-| Native QA Crash | vehiwallet.native.qa.crash.20260216180856@example.com | Dummy@1234 | 5 | 1 | 1 | PASS |
+| Native QA Core | vehiwallet.native.qa.core.20260216180856@example.com | <redacted> | 5 | 1 | 1 | PASS |
+| Native QA Analytics | vehiwallet.native.qa.analytics.20260216180856@example.com | <redacted> | 5 | 1 | 1 | PASS |
+| Native QA Crash | vehiwallet.native.qa.crash.20260216180856@example.com | <redacted> | 5 | 1 | 1 | PASS |
 
 ## 2) Functional Validation Matrix
 
