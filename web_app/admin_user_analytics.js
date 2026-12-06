@@ -11,6 +11,7 @@ import {
   setRangePreset,
   userName
 } from "./admin_common.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindAdminLayout("analytics");
 const status = createStatus("analytics-status");
@@ -155,7 +156,7 @@ const load = async () => {
 
   userEl.innerHTML = `<option value="all">All users</option>${dataset.users
     .sort((a, b) => userName(a).localeCompare(userName(b)))
-    .map((u) => `<option value="${u.id}">${userName(u)} (${u.email || ""})</option>`)
+    .map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(userName(u))} (${escapeHtml(u.email || "")})</option>`)
     .join("")}`;
 
   applyFilters();

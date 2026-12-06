@@ -14,6 +14,7 @@ import {
   serverTimestamp,
   setDoc
 } from "./admin_common.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindAdminLayout("server");
 const status = createStatus("server-status");
@@ -157,9 +158,9 @@ const loadLogs = async () => {
       const sev = String(item.severity || "info").toUpperCase();
       return `
         <div class="admin-log-item">
-          <div><strong>${sev}</strong> | ${formatDateTime(item.createdAt || item.date || item.ts)}</div>
-          <div>${item.message || "No message"}</div>
-          <div style="color:#667085;">${item.endpoint || ""} ${item.http_status || ""}</div>
+          <div><strong>${escapeHtml(sev)}</strong> | ${escapeHtml(formatDateTime(item.createdAt || item.date || item.ts))}</div>
+          <div>${escapeHtml(item.message || "No message")}</div>
+          <div style="color:#667085;">${escapeHtml(item.endpoint || "")} ${escapeHtml(item.http_status || "")}</div>
         </div>
       `;
     }).join("")}

@@ -1,6 +1,7 @@
 ﻿import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, money, requireUser } from "./session_utils.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -62,14 +63,14 @@ function inSelectedPeriod(entry, period) {
 
 function formatActivity(item) {
   if (item.type === "fuel") {
-    const meter = item.data.meter_level ? ` | Meter ${item.data.meter_level}` : "";
+    const meter = item.data.meter_level ? ` | Meter ${escapeHtml(item.data.meter_level)}` : "";
     const mileage = Number.isFinite(Number(item.data.mileage_value)) ? ` | ${Number(item.data.mileage_value).toFixed(2)} km/L` : " | NA";
     return `Fuel | ${money(item.data.fuel_total_cost)}${meter}${mileage}`;
   }
   if (item.type === "service") {
-    return `Service | ${money(item.data.amount)} | ${item.data.station_name || "Station"}`;
+    return `Service | ${money(item.data.amount)} | ${escapeHtml(item.data.station_name || "Station")}`;
   }
-  return `Other | ${money(item.data.amount)} | ${item.data.category_name || "Charge"}`;
+  return `Other | ${money(item.data.amount)} | ${escapeHtml(item.data.category_name || "Charge")}`;
 }
 
 function render() {
@@ -148,7 +149,7 @@ function renderTrendBars(container, points, formatter) {
     const row = document.createElement("div");
     row.className = "trend-row";
     row.innerHTML = `
-      <span>${point.label}</span>
+      <span>${escapeHtml(point.label)}</span>
       <div class="trend-bar-wrap"><div class="trend-bar" style="width:${Math.max(6, (point.value / max) * 100)}%"></div></div>
       <strong>${formatter(point.value)}</strong>
     `;

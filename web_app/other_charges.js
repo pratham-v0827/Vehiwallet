@@ -8,6 +8,7 @@
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, isPreviewProfile, money, requireUser, showToast } from "./session_utils.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -35,11 +36,11 @@ async function loadCharges() {
     const el = document.createElement("div");
     el.className = "entry";
     el.innerHTML = `
-      <h3>${item.category_name || "Charge"}</h3>
+      <h3>${escapeHtml(item.category_name || "Charge")}</h3>
       <div class="entry-grid">
         <span><strong>Date</strong> ${dt ? dt.toLocaleDateString() : "—"}</span>
         <span><strong>Amount</strong> ${money(item.amount)}</span>
-        <span><strong>Notes</strong> ${item.notes || "—"}</span>
+        <span><strong>Notes</strong> ${escapeHtml(item.notes || "—")}</span>
       </div>
     `;
     list.appendChild(el);

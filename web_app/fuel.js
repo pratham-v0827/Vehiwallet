@@ -13,6 +13,7 @@
 } from "https://www.gstatic.com/firebasejs/10.11.1/firebase-firestore.js";
 import { auth, db } from "./firebase_client.js";
 import { bindProfileAndLogout, bindShellMenu, isPreviewProfile, money, requireUser, showToast } from "./session_utils.js";
+import { escapeHtml } from "./html_utils.js";
 
 bindShellMenu();
 bindProfileAndLogout();
@@ -90,7 +91,7 @@ async function loadSettings() {
   renderMode();
 }
 
-const safe = (value) => String(value ?? "—").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+const safe = (value) => escapeHtml(value ?? "—");
 const numberText = (value, digits = 2) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—";
 const dateValue = (entry) => {
   const millis = toMillis(entry);
