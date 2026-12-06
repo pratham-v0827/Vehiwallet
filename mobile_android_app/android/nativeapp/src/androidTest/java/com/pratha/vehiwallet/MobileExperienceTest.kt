@@ -288,7 +288,11 @@ class MobileExperienceTest {
         }
         compose.waitUntil(15_000) { saveButton() != null }
         assertTrue(saveButton()!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
-        compose.waitUntil(15_000) { compose.onAllNodesWithText("Image downloaded.").fetchSemanticsNodes().isNotEmpty() }
+        // While the system picker closes, the app has no Compose hierarchy for a moment and
+        // fetchSemanticsNodes() throws; treat that as "not yet" and keep waiting.
+        compose.waitUntil(15_000) {
+            runCatching { compose.onAllNodesWithText("Image downloaded.").fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+        }
         compose.onNodeWithText("Image downloaded.").assertExists()
         screenshot("qa-receipt-downloaded.png")
     }
