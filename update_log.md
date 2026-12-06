@@ -4,6 +4,12 @@ This file records committed and pushed changes. Update it before every commit or
 
 From 1.6.0 on, APKs are built and signed by CI and published on GitHub Releases (see `RELEASING.md`); earlier APKs were kept in the ignored `apk_release/` workspace as `vehiwallet_apk_<version>.apk`. Every APK version change must be documented here and in `apk_release/README.md`.
 
+## 2026-12-07 — CI: CodeQL Kotlin coverage guard (M4)
+
+- **Settings (approved by the maintainer):** CodeQL **default setup was switched off**, so the advanced `codeql.yml` from #21 can upload. #21 merged as `cd8ec29`, and its first run on `main` passed for all four languages with 0 alerts.
+- **`codeql.yml`:** the `java-kotlin` job now fails if the CodeQL database contains no Kotlin code. It reads the SARIF metrics `lines-of-code-kotlin` and `lines-of-code-java`, writes both to the job summary, and fails when the Kotlin count is 0. A build that compiled nothing, or a Kotlin version the extractor can't read, can no longer pass silently with 0 findings.
+- **Verified:** on this PR the guard step passed: CodeQL extracted 6,502 lines of Kotlin and 1,722 lines of Java. All four CodeQL jobs passed. The failure path (0 lines of Kotlin) was not exercised.
+
 ## 2026-12-06 — CI: CodeQL advanced setup with Kotlin coverage (M4)
 
 ### Changes
