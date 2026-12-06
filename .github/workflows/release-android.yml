@@ -20,13 +20,30 @@ jobs:
       contents: write      # create the GitHub Release
       id-token: write      # build provenance attestation
       attestations: write
+    env:
+      # Official signer fingerprints (SHA-256), also listed in RELEASING.md and AGENTS.md.
+      RELEASE_CERT_SHA256: 91fc80f9640e461fbb616da7ceeda42f4e1ab8a828f044641c8ed00148b21b5d   # CN=Vehiwallet, Android 9+ (v3)
+      LEGACY_CERT_SHA256: f6c148bef57f84155e6ff6b3d62658344fc4222e8df5ad1d83bbae56cde54d41    # old signer, Android 7-8 (v2)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
+      # No Gradle cache: a signed release must not consume cache entries written by other runs.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Tag must point to a commit on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) is not on main. Release only from merged, CI-checked commits."
+            exit 1
+          fi
 
       - name: Read version from tag
         id: version
@@ -73,7 +90,20 @@ jobs:
             --rotation-min-sdk-version 28 \
             --out "$apk" "$RUNNER_TEMP/aligned.apk"
 
-          "$bt/apksigner" verify --print-certs --min-sdk-version 28 "$apk" | grep -q 'CN=Vehiwallet'
+          # Verify by fingerprint, not by name: exactly one signer per platform range, and it must
+          # be the expected certificate (a different key with the same DN would fail here).
+          check_signer() {
+            local expected="$1"; shift
+            local out digests
+            out="$("$bt/apksigner" verify --print-certs "$@" "$apk")"
+            digests="$(grep -E 'certificate SHA-256 digest:' <<<"$out" | awk '{print $NF}' || true)"
+            if [ "$digests" != "$expected" ]; then
+              echo "::error::Unexpected signer for $*: got [${digests//$'\n'/, }], expected $expected"; exit 1
+            fi
+          }
+          check_signer "$RELEASE_CERT_SHA256" --min-sdk-version 28
+          check_signer "$LEGACY_CERT_SHA256" --min-sdk-version 24 --max-sdk-version 27
+          "$bt/apksigner" lineage --in "$apk" --print-certs | grep -q "$RELEASE_CERT_SHA256"
           badging="$("$bt/aapt2" dump badging "$apk")"
           grep -q "versionName='${VERSION}'" <<<"$badging"
           if grep -q application-debuggable <<<"$badging"; then echo "::error::APK is debuggable"; exit 1; fi
