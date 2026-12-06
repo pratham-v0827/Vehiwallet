@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +88,7 @@ internal fun rangeLabel(range: HistoryDateRange): String {
     }
     var recapOpen by remember { mutableStateOf(false) }
     val firstName = state.userName.trim().substringBefore(' ')
+    val locale = LocalLocale.current.platformLocale
     AppScaffold("VehiWallet", titleContent = { BrandTitle() },
         actions = { IconButton(refresh, enabled = !state.isLoading) { Icon(Icons.Outlined.Refresh, "Refresh") } },
         bottomBar = { AppBottomBar(AppRoute.Dashboard.route, navigate) }) { padding ->
@@ -96,7 +98,7 @@ internal fun rangeLabel(range: HistoryDateRange): String {
             item {
                 Column(Modifier.padding(vertical = Spacing.xs)) {
                     Text(greeting() + if (firstName.isBlank()) "" else ", $firstName", style = MaterialTheme.typography.headlineSmall)
-                    SupportingText(SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date()))
+                    SupportingText(SimpleDateFormat("EEEE, d MMMM", locale).format(Date()))
                 }
             }
             if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape)) }
@@ -219,6 +221,7 @@ private data class Activity(val date: Long, val title: String, val kind: String,
     var selected by rememberSaveable { mutableStateOf(InsightTimeRange.MONTHS_6.name) }
     val range = InsightTimeRange.valueOf(selected)
     val zone = TimeZone.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val localDay = today()
     val period = remember(state.fuelLogs, state.serviceLogs, state.otherCharges, range, localDay, zone.id) {
         MobileInsights.forRange(state.fuelLogs, state.serviceLogs, state.otherCharges, range, localDay, zone)
@@ -228,7 +231,7 @@ private data class Activity(val date: Long, val title: String, val kind: String,
         state.serviceLogs.filter { period.dates.contains(it.dateMillis, zone) }.map { it.dateMillis to it.amount } +
         state.otherCharges.filter { period.dates.contains(it.dateMillis, zone) }.map { it.dateMillis to it.amount })
         .groupBy { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.first)) }.toSortedMap()
-        .map { (key, rows) -> SimpleDateFormat("MMM yy", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM", Locale.US).parse(key)!!) to rows.sumOf { it.second } }
+        .map { (key, rows) -> SimpleDateFormat("MMM yy", locale).format(SimpleDateFormat("yyyy-MM", Locale.US).parse(key)!!) to rows.sumOf { it.second } }
     val averageMileage = fuel.mapNotNull { it.mileageValue?.takeIf { value -> value.isFinite() && value > 0 } }.takeIf { it.isNotEmpty() }?.average()
     ScreenList("Insights", AppRoute.Analytics.route, back, navigate) {
         item {
