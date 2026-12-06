@@ -14,17 +14,25 @@ Android and web release independently. Android releases are tagged `vX.Y.Z`; the
    git push origin v1.6.0
    ```
 
-4. [`release-android.yml`](.github/workflows/release-android.yml) then:
+4. Approve the run: the job waits for a maintainer review in the `release` environment (Actions → the run → *Review deployments*).
+5. [`release-android.yml`](.github/workflows/release-android.yml) then:
+   - checks that the tagged commit is on `main`;
    - runs the unit tests and builds the release APK with `versionName 1.6.0` and `versionCode 10600`;
-   - signs it with the release key and the rotation lineage, then checks that it is release-signed, has the right version and is not debuggable;
+   - signs it with the release key and the rotation lineage, then checks the signer fingerprints for Android 7–8 and 9+, the version, and that it is not debuggable;
    - publishes `vehiwallet_apk_1.6.0.apk`, `SHA256SUMS.txt` and generated release notes as a GitHub Release, with a build provenance attestation.
-5. Edit the release notes if needed, and install the APK over the previous release on a device to confirm the upgrade works.
+6. Edit the release notes if needed (immutable releases lock the APK and the tag, not the notes), and install the APK over the previous release on a device to confirm the upgrade works.
 
 **Versions:** `versionCode = major*10000 + minor*100 + patch`, with minor and patch below 100. A newer tag always has a higher `versionCode`. Installed APKs can't be downgraded, so a hotfix is always a new patch tag (`v1.6.1`), never a re-tag.
 
+**Repository protections:**
+
+- **`release` environment:** a required maintainer review, and only `v*.*.*` tags may deploy to it.
+- **Tag rulesets:** only repository admins can create `v*` tags, and nobody can move or delete one. To fix a mistaken tag that has no release yet, temporarily disable the "Release tags: never move or delete" ruleset, then turn it back on.
+- **Immutable releases:** once published, a release's assets and its tag can't change, so a bad release is fixed with a new patch version.
+
 ### Signing keys
 
-| Secret (repo → Settings → Secrets → Actions) | Contents |
+| Secret (Settings → Environments → `release` → Environment secrets) | Contents |
 |---|---|
 | `RELEASE_KEYSTORE_BASE64` | base64 of `vehiwallet-release.jks` (alias `vehiwallet`) |
 | `RELEASE_KEYSTORE_PASSWORD` | its store/key password |

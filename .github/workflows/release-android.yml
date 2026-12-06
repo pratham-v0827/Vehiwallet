@@ -16,6 +16,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Protected environment: the maintainer approves each run, only v*.*.* tags may deploy,
+    # and the signing secrets live here rather than at repository level.
+    environment: release
     permissions:
       contents: write      # create the GitHub Release
       id-token: write      # build provenance attestation

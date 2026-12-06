@@ -16,6 +16,14 @@ From 1.6.0 on, APKs are built and signed by CI and published on GitHub Releases 
   - Preview Mode in the browser: the dashboard shows 42.64/41.64 km/L, analytics renders 5 charts with Chart.js under SRI, and fuel history shows 20 entries, with no console errors or CSP violations.
   - The admin pages were not checked.
 
+### Repository settings (approved by the maintainer)
+
+- **`release` environment:** the maintainer is a required reviewer, and only `v*.*.*` tags may deploy. `release-android.yml` now runs in it (`environment: release`). The three signing secrets still have to be re-entered there by the maintainer; the repository-level copies stay until then, so releases keep working.
+- **Tag rulesets:** "Release tags: only admins create" (creation, admin bypass) and "Release tags: never move or delete" (update, deletion, force push; no bypass), both on `refs/tags/v*`.
+- **CodeQL default setup** is on (actions, java-kotlin, javascript-typescript, python).
+- **Immutable releases** are on. The pinned `action-gh-release` uploads assets before it publishes, so the release workflow is compatible.
+- **Not changed:** secret-scanning alert #3 stays open. The admin account can't list service-account keys (IAM returns 403), so the deletion of the leaked key couldn't be checked from here; the leaked key is not the key the admin tooling uses now.
+
 ### Changes
 
 - **CI (`ci.yml`):**
